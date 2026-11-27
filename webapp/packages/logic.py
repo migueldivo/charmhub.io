@@ -8,6 +8,7 @@ from typing import List, Dict, TypedDict, Any, Union
 from canonicalwebteam.exceptions import StoreApiError
 from redis_cache.cache_utility import redis_cache
 from webapp.observability.utils import trace_function
+from webapp.store import deployment_stats_mock
 from webapp.store.logic import format_slug
 from webapp.store_api import publisher_gateway
 from webapp.config import CATEGORIES
@@ -236,6 +237,13 @@ def parse_package_for_card(
         resp["package"]["platforms"] = platforms
     else:
         resp["package"]["platforms"] = ["vm"]
+
+    if resp["package"]["type"] == "charm" and resp["package"]["name"]:
+        # Mocked until the Store's charm metrics API is available: see
+        # webapp/store/deployment_stats_mock.py.
+        resp["package"]["deployments"] = (
+            deployment_stats_mock.total_deployments(resp["package"]["name"])
+        )
 
     if resp["package"]["type"] == "bundle":
         name = package["name"]

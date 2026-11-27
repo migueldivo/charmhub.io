@@ -3,6 +3,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from webapp.app import app
 from webapp.packages.logic import parse_package_for_card
+from webapp.store import deployment_stats_mock
 
 
 FIND_RESULTS = [
@@ -185,6 +186,10 @@ class TestGetPackages(TestCase):
             "Charmed Apache Kafka Operator",
         )
         self.assertEqual(package["package"]["channel"]["name"], "3/stable")
+        self.assertEqual(
+            package["package"]["deployments"],
+            deployment_stats_mock.total_deployments(api_package["name"]),
+        )
 
     @patch("webapp.store_api.publisher_gateway.find")
     def test_get_packages_with_query(self, mock_find):

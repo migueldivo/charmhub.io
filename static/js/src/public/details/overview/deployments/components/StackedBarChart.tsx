@@ -1,0 +1,204 @@
+import { useEffect, useId, useRef, useState } from "react";
+
+import { formatCompact, formatNumber, niceTicks } from "../format";
+
+export interface IChartBucket {
+  label: string;
+  longLabel: string;
+  partial: boolean;
+}
+
+export interface IChartSeries {
+  name: string;
+  values: number[];
+  colour: string;
+}
+
+type Props = {
+  title: string;
+  // What the chart shows, for screen readers.
+  description: string;
+  buckets: IChartBucket[];
+  series: IChartSeries[];
+  unit: string;
+  height?: number;
+};
+
+const MARGIN = { top: 24, right: 8, bottom: 28, left: 44 };
+const DEFAULT_WIDTH = 640;
+const MAX_BAR_WIDTH = 32;
+
+const useElementWidth = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) {
+        setWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return [ref, width] as const;
+};
+
+export const StackedBarChart = ({
+  title,
+  description,
+  buckets,
+  series,
+  unit,
+  height = 280,
+}: Props) => {
+  const [ref, width] = useElementWidth();
+  const id = useId();
+
+  const totals = buckets.map((_, index) =>
+    series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0)
+  );
+  const ticks = niceTicks(Math.max(0, ...totals));
+  const max = ticks[ticks.length - 1];
+  const innerWidth = Math.max(width - MARGIN.left - MARGIN.right, 0);
+  const innerHeight = height - MARGIN.top - MARGIN.bottom;
+  const band = buckets.length ? innerWidth / buckets.length : 0;
+  const barWidth = Math.min(MAX_BAR_WIDTH, band * 0.6);
+  const y = (value: number) =>
+    MARGIN.top + innerHeight - (value / max) * innerHeight;
+  // On narrow screens, label every other bar so the labels don't overlap.
+  const labelEvery = band < 40 ? 2 : 1;
+  const showTotals = band >= 28;
+  const hasPartial = buckets.some((bucket) => bucket.partial);
+  const unitFor = (value: number) =>
+    value === 1 ? unit.replace(/s$/, "") : unit;
+
+  return (
+    <div className="p-stacked-bar-chart" ref={ref}>
+      <svg
+        width={width}
+        height={height}
+        role="img"
+        aria-labelledby={`${id}-title ${id}-desc`}
+      >
+        <title id={`${id}-title`}>{title}</title>
+        <desc id={`${id}-desc`}>{description}</desc>
+        {ticks.map((tick) => (
+          <g key={tick} aria-hidden="true">
+            <line
+              className="p-stacked-bar-chart__grid"
+              x1={MARGIN.left}
+              x2={width - MARGIN.right}
+              y1={y(tick)}
+              y2={y(tick)}
+            />
+            <text
+              className="p-stacked-bar-chart__axis-label"
+              x={MARGIN.left - 8}
+              y={y(tick)}
+              textAnchor="end"
+              dominantBaseline="middle"
+            >
+              {formatCompact(tick)}
+            </text>
+          </g>
+        ))}
+        {buckets.map((bucket, index) => {
+          const x = MARGIN.left + band * index + (band - barWidth) / 2;
+          const centre = x + barWidth / 2;
+          let stacked = 0;
+          const showLabel = (buckets.length - 1 - index) % labelEvery === 0;
+
+          return (
+            <g
+              key={bucket.longLabel}
+              className={bucket.partial ? "is-partial" : undefined}
+              data-testid="chart-bar"
+            >
+              {series.map((item) => {
+                const value = item.values[index] ?? 0;
+                if (!value) {
+                  return null;
+                }
+                const top = y(stacked + value);
+                const bottom = y(stacked);
+                stacked += value;
+                return (
+                  <rect
+                    key={item.name}
+                    className="p-stacked-bar-chart__segment"
+                    x={x}
+                    y={top}
+                    width={barWidth}
+                    height={Math.max(bottom - top, 0)}
+                    fill={item.colour}
+                  >
+                    <title>
+                      {series.length > 1
+                        ? `${bucket.longLabel}, ${item.name}: ${formatNumber(value)} ${unitFor(value)}`
+                        : `${bucket.longLabel}: ${formatNumber(value)} ${unitFor(value)}`}
+                    </title>
+                  </rect>
+                );
+              })}
+              {showTotals && totals[index] > 0 && (
+                <text
+                  className="p-stacked-bar-chart__total"
+                  x={centre}
+                  y={y(totals[index]) - 6}
+                  textAnchor="middle"
+                  aria-hidden="true"
+                >
+                  {formatCompact(totals[index])}
+                </text>
+              )}
+              {showLabel && (
+                <text
+                  className="p-stacked-bar-chart__axis-label"
+                  x={centre}
+                  y={height - MARGIN.bottom + 18}
+                  textAnchor="middle"
+                  aria-hidden="true"
+                >
+                  {bucket.label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <line
+          className="p-stacked-bar-chart__baseline"
+          x1={MARGIN.left}
+          x2={width - MARGIN.right}
+          y1={y(0)}
+          y2={y(0)}
+        />
+      </svg>
+      {series.length > 1 && (
+        <ul className="p-stacked-bar-chart__legend" aria-hidden="true">
+          {series.map((item) => (
+            <li key={item.name} className="p-stacked-bar-chart__legend-item">
+              <span
+                className="p-stacked-bar-chart__swatch"
+                style={{ backgroundColor: item.colour }}
+              />
+              {item.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      {hasPartial && (
+        <p className="p-text--small u-text--muted u-no-margin--bottom">
+          Lighter bars cover a period that isn&rsquo;t complete.
+        </p>
+      )}
+    </div>
+  );
+};
+
+export default StackedBarChart;

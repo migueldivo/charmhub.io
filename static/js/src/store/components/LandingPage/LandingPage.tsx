@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Col, Row, Strip } from "@canonical/react-components";
 import {
-  CharmCard,
   LoadingCard,
   SolutionCard,
   SolutionLoadingCard,
 } from "@canonical/store-components";
 import { useQuery } from "react-query";
 
+import { CharmCard } from "../../../shared/components/CharmCard/CharmCard";
 import { Store } from "../../types";
 import Banner from "../Banner";
 import { ServiceUnavailableNotification } from "../ServiceUnavailableNotification";

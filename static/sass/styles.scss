@@ -91,6 +91,8 @@ html {
 @include p-charmhub-docstring;
 @import "charmhub_p-topology";
 @include p-charmhub-topology;
+@import "charmhub_deployment-stats";
+@include charmhub-deployment-stats;
 @import "pattern_l-fluid-breakout";
 @include l-charmhub-fluid-breakout;
 @import "charmhub_p-detail-inline-list";

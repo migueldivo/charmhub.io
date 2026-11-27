@@ -11,12 +11,12 @@ import {
   Tabs,
 } from "@canonical/react-components";
 import {
-  CharmCard,
   LoadingCard,
   SolutionCard,
   SolutionLoadingCard,
 } from "@canonical/store-components";
 
+import { CharmCard } from "../../../shared/components/CharmCard/CharmCard";
 import { Solution, Store } from "../../types";
 import { PackageFilter } from "../PackageFilter";
 import { SearchInput } from "../SearchInput";

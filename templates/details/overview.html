@@ -5,6 +5,9 @@
 {% block details_content %}
   <div class="row p-details-tab__content">
     <div class="col-3 p-details-tab__content__sidebar">
+      {% if package.type == "charm" %}
+        <div id="deployment-summary"></div>
+      {% endif %}
       {% include '/details/_side-nav.html' %}
     </div>
     <div class="col-9 p-details-tab__content__body">
@@ -38,12 +41,19 @@
           </div>
         </div>
       {% endif %}
+      {% if package.type == "charm" %}
+        <hr class="p-separator--medium" />
+        <section id="deployment-stats" class="p-deployment-stats" aria-labelledby="deployment-stats-heading"></section>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
 
 {% block details_scripts %}
   {{ vite_import('static/js/src/public/details/overview/index.js') }}
+  {% if package.type == "charm" %}
+    {{ vite_import('static/js/src/public/details/overview/deployments/index.tsx') }}
+  {% endif %}
   {% if package.type == "bundle" %}
     {{ vite_import('static/js/src/public/store-details/index.js') }}
   {% endif %}

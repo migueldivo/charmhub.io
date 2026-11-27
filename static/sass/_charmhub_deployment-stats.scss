@@ -1,0 +1,209 @@
+@mixin charmhub-deployment-stats {
+  .p-deployment-summary__total {
+    font-size: 2rem;
+    font-weight: 550;
+    line-height: 2.5rem;
+  }
+
+  .p-deployment-stats__info {
+    background: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    vertical-align: baseline;
+
+    .p-icon--information {
+      height: 0.875rem;
+      width: 0.875rem;
+    }
+  }
+
+  .p-deployment-stats__title {
+    align-items: baseline;
+    display: flex;
+    gap: $sph--x-small;
+    margin-bottom: $spv--small;
+
+    > .p-heading--5 {
+      margin-bottom: 0;
+    }
+  }
+
+  .p-deployment-stats__tooltip {
+    max-width: 20rem;
+    white-space: normal;
+  }
+
+  .p-deployment-stats__figures {
+    display: grid;
+    gap: $sph--large;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: $spv--x-large;
+
+    @media (max-width: $breakpoint-small) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .p-deployment-stats__figure {
+    border-top: 1px solid $color-mid-light;
+    padding-top: $spv--small;
+  }
+
+  .p-deployment-stats__value {
+    font-size: 2.5rem;
+    font-weight: 275;
+    line-height: 3rem;
+  }
+
+  .p-deployment-stats__change {
+    color: $color-dark;
+  }
+
+  .p-deployment-stats__chart {
+    border: 1px solid $color-mid-light;
+    margin-bottom: $spv--x-large;
+    padding: $spv--large $sph--large;
+  }
+
+  .p-deployment-stats__chart-header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spv--small $sph--large;
+    justify-content: space-between;
+    margin-bottom: $spv--small;
+  }
+
+  .p-deployment-stats__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $sph--small;
+  }
+
+  .p-deployment-stats__data {
+    margin-bottom: 0;
+    margin-top: $spv--small;
+
+    summary {
+      cursor: pointer;
+    }
+
+    table {
+      margin-top: $spv--small;
+    }
+  }
+
+  .p-deployment-stats__table {
+    th,
+    td {
+      padding-bottom: $spv--x-small;
+      padding-top: $spv--x-small;
+    }
+  }
+
+  .p-deployment-stats__track th {
+    font-weight: 550;
+  }
+
+  .p-deployment-stats__channel th {
+    color: $color-mid-dark;
+    font-weight: 400;
+    padding-left: $sph--large;
+  }
+
+  .p-juju-versions {
+    .p-juju-versions__share {
+      align-items: center;
+      display: flex;
+      gap: $sph--small;
+    }
+
+    .p-juju-versions__bar {
+      background-color: #419ac1;
+      flex-shrink: 0;
+      height: 0.75rem;
+      min-width: 2px;
+    }
+
+    .is-unsupported {
+      th,
+      td {
+        color: $color-mid-dark;
+      }
+
+      .p-juju-versions__bar {
+        background-color: #a3a3a3;
+      }
+    }
+  }
+
+  .p-deployment-stats__definitions p {
+    margin-bottom: $spv--small;
+  }
+
+  .p-stacked-bar-chart {
+    width: 100%;
+
+    svg {
+      display: block;
+      overflow: visible;
+    }
+  }
+
+  .p-stacked-bar-chart__grid {
+    stroke: $color-mid-light;
+    stroke-dasharray: 2 2;
+  }
+
+  .p-stacked-bar-chart__baseline {
+    stroke: $color-mid;
+  }
+
+  .p-stacked-bar-chart__axis-label {
+    fill: $color-mid-dark;
+    font-size: 0.75rem;
+  }
+
+  .p-stacked-bar-chart__total {
+    fill: $color-dark;
+    font-size: 0.75rem;
+  }
+
+  // Separates the stacked segments, as in the data viz designs.
+  .p-stacked-bar-chart__segment {
+    stroke: $color-x-light;
+    stroke-width: 1;
+  }
+
+  .p-stacked-bar-chart .is-partial .p-stacked-bar-chart__segment {
+    opacity: 0.45;
+  }
+
+  .p-stacked-bar-chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.875rem;
+    gap: $spv--x-small $sph--large;
+    list-style: none;
+    margin: $spv--small 0 0;
+    padding: 0;
+  }
+
+  .p-stacked-bar-chart__legend-item {
+    align-items: center;
+    display: flex;
+    gap: $sph--x-small;
+  }
+
+  .p-stacked-bar-chart__swatch {
+    border-radius: 50%;
+    display: inline-block;
+    height: 0.5rem;
+    width: 0.5rem;
+  }
+
+  .p-charm-card__deployments {
+    white-space: nowrap;
+  }
+}

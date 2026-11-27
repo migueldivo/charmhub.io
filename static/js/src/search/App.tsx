@@ -1,11 +1,8 @@
 import { Col, Row, Spinner } from "@canonical/react-components";
-import {
-  BundleCard,
-  CharmCard,
-  LoadingCard,
-} from "@canonical/store-components";
+import { BundleCard, LoadingCard } from "@canonical/store-components";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { CharmCard } from "../shared/components/CharmCard/CharmCard";
 import { ICharm } from "../shared/types";
 
 type DiscourseTopic = {

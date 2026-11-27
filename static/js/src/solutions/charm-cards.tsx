@@ -1,5 +1,6 @@
-import { CharmCard } from "@canonical/store-components";
 import { createRoot } from "react-dom/client";
+
+import { CharmCard } from "../shared/components/CharmCard/CharmCard";
 
 document
   .querySelectorAll<HTMLElement>("[data-solution-charm-card]")

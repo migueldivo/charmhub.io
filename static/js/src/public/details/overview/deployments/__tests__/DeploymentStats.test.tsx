@@ -1,0 +1,170 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom";
+import { QueryClient, QueryClientProvider } from "react-query";
+import type { ReactNode } from "react";
+
+import DeploymentStats from "../components/DeploymentStats";
+import DeploymentSummary from "../components/DeploymentSummary";
+import type { IDeploymentStats } from "../types";
+import { newStats, okStats } from "./fixtures";
+
+// The stats request retries once before showing an error.
+const RETRY_WAIT = { timeout: 5000 };
+
+const mockFetch = (response: IDeploymentStats | null, ok = true) => {
+  globalThis.fetch = vi.fn(() =>
+    Promise.resolve({
+      ok,
+      status: ok ? 200 : 503,
+      json: () => Promise.resolve(response ?? { status: "unavailable" }),
+    } as Response)
+  );
+};
+
+const renderWithClient = (node: ReactNode) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>{node}</QueryClientProvider>
+  );
+};
+
+describe("DeploymentStats", () => {
+  test("requests the stats for the charm", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await screen.findByRole("heading", { name: /Deployments per week/ });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/postgresql/deployments.json"
+    );
+  });
+
+  test("shows the totals and how they changed", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(await screen.findByText("537,036")).toBeInTheDocument();
+    expect(screen.getByText("Up 12%")).toBeInTheDocument();
+    expect(screen.getByText("Down 3%")).toBeInTheDocument();
+  });
+
+  test("describes the chart for screen readers", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    const chart = await screen.findByRole("img", {
+      name: /Deployments per week/,
+    });
+    expect(chart).toHaveAccessibleName(
+      expect.stringContaining("Highest: 3,200 deployments (20 Nov 2026)")
+    );
+  });
+
+  test("switches to active models by track and channel", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Active models" })
+    );
+    expect(
+      screen.getByRole("heading", { name: /Active models per week, by track/ })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Track 14").length).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "By channel" }));
+    expect(
+      screen.getByRole("heading", {
+        name: /Active models per week, by channel/,
+      })
+    ).toBeInTheDocument();
+  });
+
+  test("marks incomplete periods only for deployments", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "12 months" })
+    );
+    const bars = screen.getAllByTestId("chart-bar");
+    expect(bars[bars.length - 1]).toHaveClass("is-partial");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Active models" })
+    );
+    const averaged = screen.getAllByTestId("chart-bar");
+    expect(averaged[averaged.length - 1]).not.toHaveClass("is-partial");
+  });
+
+  test("offers the chart data as a table", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    const table = await screen.findByRole("table", {
+      name: "Deployments per week",
+    });
+    expect(within(table).getByText("20 Nov 2026")).toBeInTheDocument();
+    expect(within(table).getByText("3,200")).toBeInTheDocument();
+  });
+
+  test("shows which Juju versions the charm supports", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(
+      await screen.findByText(/latest revision supports Juju ≥ 3.4.3/)
+    ).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /4.0/ });
+    expect(within(row).getByText("No")).toBeInTheDocument();
+  });
+
+  test("explains a new charm has no trends yet", async () => {
+    mockFetch(newStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(
+      await screen.findByText("Not enough history yet")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Up|^Down/)).not.toBeInTheDocument();
+  });
+
+  test("never shows 0 when the stats can't be loaded", async () => {
+    mockFetch(null, false);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(
+      await screen.findByText(/temporarily unavailable/, undefined, RETRY_WAIT)
+    ).toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
+});
+
+describe("DeploymentSummary", () => {
+  test("shows the numbers at a glance", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentSummary charm="postgresql" />);
+
+    expect(await screen.findByText("537k")).toBeInTheDocument();
+    expect(
+      screen.getByText("14k in the last 30 days (up 12%)")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Most used on Juju 3.6")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "See deployment stats" })
+    ).toHaveAttribute("href", "#deployment-stats");
+  });
+
+  test("says when the stats are unavailable", async () => {
+    mockFetch(null, false);
+    renderWithClient(<DeploymentSummary charm="postgresql" />);
+
+    expect(
+      await screen.findByText("Temporarily unavailable", undefined, RETRY_WAIT)
+    ).toBeInTheDocument();
+  });
+});

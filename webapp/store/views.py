@@ -23,7 +23,7 @@ from webapp.decorators import (
     store_maintenance,
 )
 from webapp.helpers import discourse_api, markdown_to_html, sanitize_html
-from webapp.store import integration_tests_mock, logic
+from webapp.store import deployment_stats_mock, integration_tests_mock, logic
 from webapp.config import SEARCH_FIELDS
 from webapp.observability.utils import trace_function
 from webapp.store_api import device_gateway, device_gateway_sbom
@@ -859,6 +859,44 @@ def details_integration_tests_data(entity_name):
             is_default_channel,
         )
     )
+
+
+@trace_function
+@store.route(
+    '/<regex("' + DETAILS_VIEW_REGEX + '"):entity_name>/deployments.json'
+)
+@store_maintenance
+@redirect_uppercase_to_lowercase
+def details_deployments_data(entity_name):
+    """
+    Deployment stats for the charm page.
+
+    Mocked until the Store's charm metrics API is available to Charmhub: see
+    webapp/store/deployment_stats_mock.py. ?state=new or ?state=unavailable
+    forces that state for demos.
+    """
+    extra_fields = ["default-release.revision.metadata-yaml"]
+    package = get_package(entity_name, None, FIELDS + extra_fields)
+    if package.get("type") != "charm":
+        abort(404)
+
+    channels = sorted(
+        {channel["channel"]["name"] for channel in package["channel-map"]}
+    )
+    metadata = package["store_front"].get("metadata") or {}
+    assumes = metadata.get("assumes") if isinstance(metadata, dict) else None
+    state = request.args.get("state")
+    if state not in deployment_stats_mock.STATES:
+        state = None
+
+    try:
+        return jsonify(
+            deployment_stats_mock.build_response(
+                entity_name, channels, assumes, state
+            )
+        )
+    except deployment_stats_mock.MetricsUnavailable:
+        return jsonify({"status": "unavailable"}), 503
 
 
 @trace_function
