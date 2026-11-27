@@ -195,3 +195,36 @@ describe("Empty App component", () => {
     });
   });
 });
+
+describe("Integrations title", () => {
+  test("names the charm and the selected channel and revision", async () => {
+    global.fetch = vi.fn().mockImplementation(() =>
+      Promise.resolve({
+        json: () =>
+          Promise.resolve({
+            ...mockData,
+            charm: {
+              name: "grafana-k8s",
+              display_name: "Grafana",
+              channel: "12.4/stable",
+              revision: 200,
+            },
+          }),
+      })
+    );
+
+    render(
+      <JotaiTestProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <App />
+        </QueryClientProvider>
+      </JotaiTestProvider>
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Integrations for Grafana 12.4/stable 200",
+      })
+    ).toBeInTheDocument();
+  });
+});

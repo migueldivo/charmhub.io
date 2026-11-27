@@ -1,5 +1,9 @@
 import { useAtom, useAtomValue } from "jotai";
-import type { IFilterChip, IInterfaceData } from "../../types";
+import type {
+  IFilterChip,
+  IInterfaceData,
+  IIntegrationCharm,
+} from "../../types";
 import { useQuery } from "react-query";
 import { useMemo, useState } from "react";
 import {
@@ -12,9 +16,12 @@ import { InterfaceItem } from "../InterfaceItem";
 import { filterChipsSelector, filterState } from "../../state";
 import { SearchAndFilterChip } from "@canonical/react-components/dist/components/SearchAndFilter/types";
 
-export const getIntegrations = async (
+export const getIntegrationsResponse = async (
   charm: string
-): Promise<IInterfaceData[]> => {
+): Promise<{
+  integrations: IInterfaceData[];
+  charm: IIntegrationCharm | null;
+}> => {
   let resp;
   const url = new URL(document.location.href);
   const selectedChannel = url.searchParams.get("channel");
@@ -27,7 +34,7 @@ export const getIntegrations = async (
   }
   const json = await resp.json();
   if (!json.grouped_relations) {
-    return [];
+    return { integrations: [], charm: json.charm ?? null };
   }
 
   const data = json.grouped_relations;
@@ -42,8 +49,16 @@ export const getIntegrations = async (
       type: "requires",
     })) ?? [];
 
-  return [...provides, ...requires];
+  return {
+    integrations: [...provides, ...requires],
+    charm: json.charm ?? null,
+  };
 };
+
+export const getIntegrations = async (
+  charm: string
+): Promise<IInterfaceData[]> =>
+  (await getIntegrationsResponse(charm)).integrations;
 
 export const App = () => {
   const charm = window.location.pathname.split("/")[1];
@@ -51,15 +66,17 @@ export const App = () => {
   const availableFilters = useAtomValue(filterChipsSelector);
   const [fragment, setFragment] = useState(window.location.hash || "");
 
-  const { data, status } = useQuery(
+  const { data: response, status } = useQuery(
     ["integrations", charm],
-    () => getIntegrations(charm),
+    () => getIntegrationsResponse(charm),
     {
       refetchOnMount: false,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     }
   );
+  const data = response?.integrations;
+  const charmSummary = response?.charm;
 
   const integrationCount = useMemo(() => data?.length ?? 0, [data]);
 
@@ -188,6 +205,12 @@ export const App = () => {
             </div>
           </Col>
           <Col size={9} className="p-details-tab__content__body">
+            {charmSummary && (
+              <h2 className="p-heading--4 p-integrations__title">
+                Integrations for {charmSummary.display_name}{" "}
+                {charmSummary.channel} {charmSummary.revision}
+              </h2>
+            )}
             <Row className="p-details-tab__integrations-header">
               <Col size={5}>
                 <Row className="p-details-tab__integrations-header-title">

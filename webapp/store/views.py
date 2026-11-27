@@ -23,7 +23,7 @@ from webapp.decorators import (
     store_maintenance,
 )
 from webapp.helpers import discourse_api, markdown_to_html, sanitize_html
-from webapp.store import logic
+from webapp.store import integration_tests_mock, logic
 from webapp.config import SEARCH_FIELDS
 from webapp.observability.utils import trace_function
 from webapp.store_api import device_gateway, device_gateway_sbom
@@ -723,7 +723,142 @@ def details_integrations_data(entity_name):
     ]
     package = get_package(entity_name, channel_request, FIELDS + extra_fields)
 
-    return jsonify({"grouped_relations": group_relations(package)})
+    return jsonify(
+        {
+            "charm": charm_summary(package),
+            "grouped_relations": group_relations(package),
+        }
+    )
+
+
+@trace_function
+def charm_summary(package):
+    release = package["default-release"]
+    return {
+        "name": package["name"],
+        "display_name": package["store_front"]["display-name"],
+        "channel": release["channel"]["name"],
+        "revision": release["revision"]["revision"],
+    }
+
+
+INTEGRATION_PARTNER_FIELDS = [
+    "result.title",
+    "default-release.channel",
+    "default-release.revision.revision",
+    "default-release.revision.relations",
+    "result.deployable-on",
+]
+
+
+@trace_function
+def get_integration_partners(entity_name, relation):
+    opposite = "requires" if relation["type"] == "provides" else "provides"
+    key = (f"integration-partners:{opposite}", {"interface": relation["interface"]})
+    names = redis_cache.get(key, expected_type=list)
+    if not names:
+        results = publisher_gateway.find(
+            **{opposite: [relation["interface"]]}, fields=["result.title"]
+        ).get("results", [])
+        names = [result["name"] for result in results]
+        redis_cache.set(key, names, ttl=600)
+    return [name for name in names if name != entity_name]
+
+
+@trace_function
+def get_integration_partner(name):
+    package = get_package_details(name, fields=INTEGRATION_PARTNER_FIELDS)
+    release = package.get("default-release", {})
+    return {
+        "name": name,
+        "display_name": package.get("result", {}).get("title")
+        or logic.format_slug(name),
+        "channel": release.get("channel", {}).get("name"),
+        "revision": release.get("revision", {}).get("revision"),
+        "relations": release.get("revision", {}).get("relations", {}),
+        "platforms": package.get("result", {}).get("deployable-on") or ["vm"],
+    }
+
+
+@trace_function
+@store.route(
+    '/<regex("' + DETAILS_VIEW_REGEX + '"):entity_name>'
+    "/integrations/tests.json"
+)
+@store_maintenance
+@redirect_uppercase_to_lowercase
+def details_integration_tests_data(entity_name):
+    """
+    Integration QA results for every charm on the Integrations tab.
+
+    Mocked until Charmhub has a Test Observer API token: see
+    webapp/store/integration_tests_mock.py.
+    """
+    channel_request = request.args.get("channel", default=None, type=str)
+    extra_fields = ["default-release.revision.metadata-yaml"]
+    package = get_package(entity_name, channel_request, FIELDS + extra_fields)
+    charm_a = charm_summary(package)
+    default_package = get_package(entity_name, None, FIELDS + extra_fields)
+    is_default_channel = (
+        charm_a["revision"]
+        == default_package["default-release"]["revision"]["revision"]
+    )
+
+    grouped = group_relations(package)
+    relations = [
+        {**relation, "type": direction}
+        for direction in ("provides", "requires")
+        for relation in grouped[direction]
+    ]
+
+    def run_in_threads(function, items):
+        if not items:
+            return []
+        # Copy the request context into each worker so tracing and the
+        # Flask app context still work there.
+        with ThreadPoolExecutor(max_workers=min(len(items), 8)) as executor:
+            contexts = [contextvars.copy_context() for _ in items]
+            return list(
+                executor.map(
+                    lambda args: args[0].run(function, args[1]),
+                    zip(contexts, items),
+                )
+            )
+
+    partner_names = run_in_threads(
+        lambda relation: get_integration_partners(entity_name, relation),
+        relations,
+    )
+    unique_names = sorted({name for names in partner_names for name in names})
+
+    def safe_partner(name):
+        try:
+            return get_integration_partner(name)
+        except (StoreApiResponseErrorList, requests.exceptions.RequestException):
+            # Skip a partner we can't look up rather than failing every row.
+            return None
+
+    partners = {
+        partner["name"]: partner
+        for partner in run_in_threads(safe_partner, unique_names)
+        if partner
+    }
+
+    rows = [
+        (relation, partners[name])
+        for relation, names in zip(relations, partner_names)
+        for name in names
+        if name in partners
+    ]
+
+    return jsonify(
+        integration_tests_mock.build_response(
+            charm_a,
+            package["store_front"]["deployable-on"],
+            rows,
+            is_default_channel,
+        )
+    )
 
 
 @trace_function

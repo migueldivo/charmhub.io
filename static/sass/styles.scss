@@ -251,6 +251,10 @@ html {
   margin-left: 1rem;
 }
 
+.p-integration-row__icon {
+  flex-shrink: 0;
+}
+
 .p-integration-row__name {
   font-weight: 500;
 }
@@ -262,6 +266,109 @@ html {
   line-clamp: 2;
   overflow: hidden;
 }
+
+.p-integration-row__platforms {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+// Same grey as the muted "QA status unavailable" text beside it.
+.p-integration-row__unavailable-icon {
+  @include vf-icon-info($colors--light-theme--text-muted);
+}
+
+.p-integration-row__tooltip .p-tooltip__message {
+  max-width: 16rem;
+  white-space: normal;
+  width: max-content;
+}
+
+.p-integration-row__headings p {
+  margin-bottom: 0;
+}
+
+.p-integrations__title {
+  margin-bottom: 1rem;
+}
+
+// Charm quality indicator: integration test status and its popover.
+.p-integration-test {
+  // The design-system Popover reads design tokens that this site doesn't
+  // load yet, so map them to Vanilla values here.
+  --popover-color-border: #{$color-mid-light};
+
+  // Popover padding tokens from pragma: dimension.100 and dimension.200.
+  --popover-padding-vertical: 0.5rem;
+  --popover-padding-horizontal: 1rem;
+  --surface-color-background: #{$color-x-light};
+  --surface-color-text: #{$color-dark};
+
+  .ds.popover > .content {
+    box-shadow: 0 1px 5px 1px rgba(0, 0, 0, 0.2);
+    text-align: left;
+    width: 20rem;
+  }
+
+  // Vanilla's neutral read-only chip has no background, so it reads as
+  // plain text next to the coloured ones.
+  .p-chip.is-readonly {
+    background-color: $color-mid-x-light;
+  }
+}
+
+.p-integration-test__popover {
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+
+  p {
+    font-size: inherit;
+    line-height: 1.25rem;
+    margin-bottom: 0.5rem;
+    padding-top: 0;
+  }
+}
+
+.p-integration-test__title {
+  font-weight: 550;
+}
+
+.p-integration-test__note {
+  border-left: 3px solid $color-caution;
+  padding-left: 0.5rem;
+}
+
+// Key-value pairs, following pragma's KVP container and KVPItem: items
+// separated by dimension.100, muted keys and values in secondary text.
+.p-integration-test__details {
+  // Keys are as wide as "Environment". Longer charm names wrap between
+  // words; a single word wider than that widens the column just enough to
+  // fit, so words are never broken.
+  --integration-test-key-width: 5.1rem;
+
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: fit-content(var(--integration-test-key-width)) 1fr;
+  margin: 0 0 0.75rem;
+
+  dt,
+  dd {
+    font-size: inherit;
+    line-height: 1.25rem;
+    margin: 0;
+    padding-top: 0;
+  }
+
+  dt {
+    color: $color-mid-dark;
+    font-weight: 400;
+  }
+
+  dd {
+    overflow-wrap: break-word;
+  }
+}
+
 
 
 // Override h3 font weight based on design feedback from MS

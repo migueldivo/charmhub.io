@@ -3,7 +3,18 @@ import { coverageConfigDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   css: false,
   plugins: [],
+  // Same as vite.config.js: @canonical/react-ds-global ships its own React.
+  resolve: {
+    dedupe: ["react", "react-dom"],
+  },
   test: {
+    server: {
+      deps: {
+        // Its components import their own CSS, which Node can't load, so let
+        // Vite process the package.
+        inline: [/@canonical\/react-ds-global/],
+      },
+    },
     environmentOptions: {
       jsdom: {
         url: "http://localhost.test/",

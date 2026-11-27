@@ -41,6 +41,9 @@ export default defineConfig({
     },
   },
   resolve: {
+    // @canonical/react-ds-global ships its own nested React; use one copy so
+    // its hooks run in the app's React.
+    dedupe: ["react", "react-dom"],
     alias: [
       // by default react-components exports a CJS module that can't be tree-shaken, we consume the ESM instead
       {

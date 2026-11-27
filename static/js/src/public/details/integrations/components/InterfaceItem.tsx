@@ -178,14 +178,41 @@ export const InterfaceItem = ({
       <Row>
         <Col emptyLarge={2} size={9}>
           {charms && charms?.length > 0 && (
-            <ul className="p-list--divided">
-              {charms.map((charm: ICharm, idx) => (
-                <li key={charm.package.name} className="p-list__item">
-                  {idx === 0 && <hr />}
-                  <InterfaceRow charm={charm} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <Row className="p-integration-row__headings u-hide--small">
+                <Col size={2}>
+                  <p className="p-text--small-caps u-text--muted">Charm</p>
+                </Col>
+                {/* The platform column continues the charm column. */}
+                <Col size={1} />
+                <Col size={2}>
+                  <p className="p-text--small-caps u-text--muted">Details</p>
+                </Col>
+                <Col size={2}>
+                  <p className="p-text--small-caps u-text--muted">
+                    Tested version
+                  </p>
+                </Col>
+                <Col size={2}>
+                  <p className="p-text--small-caps u-text--muted">
+                    Integration test
+                  </p>
+                </Col>
+              </Row>
+              <ul className="p-list--divided">
+                {charms.map((charm: ICharm, idx) => (
+                  <li key={charm.package.name} className="p-list__item">
+                    {idx === 0 && <hr />}
+                    <InterfaceRow
+                      charm={charm}
+                      charmName={charmName}
+                      endpoint={interfaceData.key}
+                      interfaceName={interfaceData.interface}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </Col>
       </Row>
