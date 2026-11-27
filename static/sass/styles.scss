@@ -304,8 +304,13 @@ html {
   --surface-color-background: #{$color-x-light};
   --surface-color-text: #{$color-dark};
 
+  // Set the colours directly: the design-system "contrasted" surface the
+  // Popover applies is dark, and its variables can override ours depending
+  // on stylesheet order.
   .ds.popover > .content {
+    background-color: $color-x-light;
     box-shadow: 0 1px 5px 1px rgba(0, 0, 0, 0.2);
+    color: $color-dark;
     text-align: left;
     width: 20rem;
   }
