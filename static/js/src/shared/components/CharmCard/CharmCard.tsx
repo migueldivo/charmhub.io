@@ -32,22 +32,37 @@ const relativeTimeFormatter = new Intl.RelativeTimeFormat("en", {
   numeric: "auto",
 });
 
-const formatLastUpdated = (lastUpdated: string): string => {
+type LastUpdated = { full: string; short: string };
+
+// The full relative time, such as "8 months ago", and a short form that fits
+// beside deployments and the channel in the card footer, such as "8mo ago".
+export const formatLastUpdated = (lastUpdated: string): LastUpdated => {
   const date = new Date(lastUpdated);
   if (Number.isNaN(date.getTime())) {
-    return lastUpdated;
+    return { full: lastUpdated, short: lastUpdated };
   }
   const elapsedDays = Math.round(
     (date.getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
-  if (Math.abs(elapsedDays) < 30) {
-    return relativeTimeFormatter.format(elapsedDays, "day");
+  const days = Math.abs(elapsedDays);
+  if (days < 30) {
+    return {
+      full: relativeTimeFormatter.format(elapsedDays, "day"),
+      short: days === 0 ? "today" : `${days}d ago`,
+    };
   }
   const elapsedMonths = Math.round(elapsedDays / 30.4375);
   if (Math.abs(elapsedMonths) < 12) {
-    return relativeTimeFormatter.format(elapsedMonths, "month");
+    return {
+      full: relativeTimeFormatter.format(elapsedMonths, "month"),
+      short: `${Math.abs(elapsedMonths)}mo ago`,
+    };
   }
-  return relativeTimeFormatter.format(Math.round(elapsedMonths / 12), "year");
+  const elapsedYears = Math.round(elapsedMonths / 12);
+  return {
+    full: relativeTimeFormatter.format(elapsedYears, "year"),
+    short: `${Math.abs(elapsedYears)}y ago`,
+  };
 };
 
 const platformDetails: Record<string, { alt: string; src: string }> = {
@@ -66,6 +81,9 @@ export const CharmCard = ({ data, platformIcons }: Props) => {
   const displayName = charm.display_name || charm.name.replace(/-/g, " ");
   const href = `/${charm.name}`;
   const deployments = charm.deployments || null;
+  const lastUpdated = charm.last_updated
+    ? formatLastUpdated(charm.last_updated)
+    : null;
   const showFooter = Boolean(
     deployments || charm.channel?.name || charm.last_updated
   );
@@ -209,22 +227,27 @@ export const CharmCard = ({ data, platformIcons }: Props) => {
               </span>
             </span>
           )}
-          {/* The baseline store card shows deployments and last updated.
-              The channel is the fallback when deployments are missing. */}
-          {!deployments && charm.channel?.name && (
-            <span title={`Default channel ${charm.channel.name}`}>
-              {charm.channel.name}
+          {charm.channel?.name && (
+            <span
+              className="p-charm-card__channel"
+              title={`Default channel ${charm.channel.name}`}
+            >
+              <span>{charm.channel.name}</span>
             </span>
           )}
-          {charm.last_updated && (
-            <span>
+          {lastUpdated && (
+            <span
+              className="p-charm-card__updated"
+              title={`Updated ${lastUpdated.full}`}
+            >
               <i
                 aria-hidden="true"
                 className="p-icon--revisions"
                 data-testid="revisions-icon"
               />
               <time dateTime={charm.last_updated}>
-                {formatLastUpdated(charm.last_updated)}
+                <span aria-hidden="true">{lastUpdated.short}</span>
+                <span className="u-off-screen">Updated {lastUpdated.full}</span>
               </time>
             </span>
           )}

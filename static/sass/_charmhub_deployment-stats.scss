@@ -165,7 +165,33 @@
     width: 0.5rem;
   }
 
-  .p-charm-card__deployments {
+  // Deployments, channel and last updated share one line in the card
+  // footer. A long channel name is cut short rather than wrapping.
+  .sc-charm-card__footer {
+    container-type: inline-size;
+  }
+
+  .p-charm-card__deployments,
+  .p-charm-card__updated {
+    flex-shrink: 0;
     white-space: nowrap;
+  }
+
+  .p-charm-card__channel {
+    min-width: 0;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  // Too narrow for all three, for example 3 cards a row on small laptops:
+  // keep deployments and the channel whole, and drop last updated.
+  @container (max-width: 14rem) {
+    .sc-charm-card__footer > .p-charm-card__updated {
+      display: none;
+    }
   }
 }
