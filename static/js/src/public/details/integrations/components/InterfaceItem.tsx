@@ -7,8 +7,21 @@ import { useQuery } from "react-query";
 
 import { Row, Col, Spinner, Chip } from "@canonical/react-components";
 
-import { filterChipsSelector, filterState } from "../state";
+import {
+  filterChipsSelector,
+  filterState,
+  hiddenSectionsAtom,
+  sectionId,
+} from "../state";
+import { integrationResultKey, useIntegrationTests } from "../integrationTests";
+import {
+  INTEGRATION_TEST_STATUSES,
+  UNAVAILABLE_LABEL,
+} from "../integrationTestStatuses";
 import { InterfaceRow } from "./InterfaceRow";
+import { IntegrationTestLegend } from "./IntegrationTestLegend";
+
+const TEST_RESULT_FILTER = "Integration test result";
 
 interface InterfaceItemProps {
   interfaceType: string;
@@ -67,20 +80,71 @@ export const InterfaceItem = ({
 
   const title = `${interfaceData.key} | ${interfaceData.interface}`;
 
+  const { data: tests, status: testsStatus } = useIntegrationTests(charmName);
+
+  // The status shown in the charm's "Integration test" column.
+  const testResultLabel = (charm: ICharm): string | undefined => {
+    if (testsStatus === "error") {
+      return UNAVAILABLE_LABEL;
+    }
+    return tests?.results?.[
+      integrationResultKey(
+        interfaceData.key,
+        interfaceData.interface,
+        charm.package.name
+      )
+    ]?.label;
+  };
+
+  // Filters on the charms themselves, rather than on which sections to show.
+  const hasCharmFilters = filterData.some(
+    (filter: IFilterChip) => filter.lead !== "Integration"
+  );
+
   const charms = useMemo(() => {
     if (filterData.length === 0 || data?.length === 0) {
       return data;
     }
+    // A charm matches any of the selected test results.
+    const selectedResults = filterData
+      .filter((filter: IFilterChip) => filter.lead === TEST_RESULT_FILTER)
+      .map((filter: IFilterChip) => filter.value);
+    // Wait for the results rather than briefly showing no matches.
+    if (
+      selectedResults.length > 0 &&
+      testsStatus !== "success" &&
+      testsStatus !== "error"
+    ) {
+      return undefined;
+    }
     return data?.filter((charm: ICharm) => {
+      if (
+        selectedResults.length > 0 &&
+        !selectedResults.includes(testResultLabel(charm) ?? "")
+      ) {
+        return false;
+      }
       return filterData.every((filter: IFilterChip) => {
-        if (filter.lead === "Integration") {
+        if (
+          filter.lead === "Integration" ||
+          filter.lead === TEST_RESULT_FILTER
+        ) {
           return true;
         }
         const value = filterMap(charm, filter.lead);
         return value === filter.value;
       });
     });
-  }, [data, filterData]);
+  }, [data, filterData, tests, testsStatus]);
+
+  const isHidden = hasCharmFilters && charms?.length === 0;
+  const setHiddenSections = useSetAtom(hiddenSectionsAtom);
+  const id = sectionId(interfaceData);
+  useEffect(() => {
+    setHiddenSections((prev) =>
+      Boolean(prev[id]) === isHidden ? prev : { ...prev, [id]: isHidden }
+    );
+  }, [id, isHidden]);
 
   useEffect(() => {
     if (!charms) {
@@ -122,8 +186,21 @@ export const InterfaceItem = ({
         value: title,
       });
     }
+    // Every test result status is offered, in the order of the legend.
+    filters.splice(1, 0, {
+      id: TEST_RESULT_FILTER,
+      heading: TEST_RESULT_FILTER,
+      chips: INTEGRATION_TEST_STATUSES.map(({ label }) => ({
+        lead: TEST_RESULT_FILTER,
+        value: label,
+      })),
+    });
     setAvailableFilters(filters);
   }, [charms]);
+
+  if (isHidden) {
+    return null;
+  }
 
   return (
     <>
@@ -159,17 +236,11 @@ export const InterfaceItem = ({
             interface.
           </p>
           {charms && charms.length > 0 && <p>It can integrate with:</p>}
-          {charms && charms.length === 0 && filterData.length === 0 && (
+          {charms && charms.length === 0 && (
             <p>
               No publicly listed charms{" "}
               <b>{interfaceType === "requires" ? "provide" : "require"}</b> this
               interface.
-            </p>
-          )}
-          {charms && charms.length === 0 && filterData.length !== 0 && (
-            <p>
-              No charms found that <b>provide</b> or <b>consume</b>{" "}
-              {interfaceData.interface} matching your selected filters.
             </p>
           )}
         </Col>
@@ -189,14 +260,10 @@ export const InterfaceItem = ({
                   <p className="p-text--small-caps u-text--muted">Details</p>
                 </Col>
                 <Col size={2}>
-                  <p className="p-text--small-caps u-text--muted">
-                    Tested version
-                  </p>
+                  <p className="p-text--small-caps u-text--muted">Version</p>
                 </Col>
                 <Col size={2}>
-                  <p className="p-text--small-caps u-text--muted">
-                    Integration test
-                  </p>
+                  <IntegrationTestLegend />
                 </Col>
               </Row>
               <ul className="p-list--divided">

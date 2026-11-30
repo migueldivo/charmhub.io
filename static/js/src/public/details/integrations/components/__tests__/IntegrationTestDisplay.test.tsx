@@ -7,8 +7,8 @@ import type { IIntegrationTestResult } from "../../types";
 
 const result: IIntegrationTestResult = {
   status: "known_charm_issue",
-  lead: "Failed",
-  label: "Known issue",
+  lead: null,
+  label: "Failed. Known issue",
   appearance: "negative",
   description: "The latest QA run found an issue in LEGO.",
   test_plan:
@@ -65,9 +65,8 @@ describe("IntegrationTestDisplay", () => {
   test("shows failures as a red chip with the review status", () => {
     const { container } = renderDisplay();
     const chip = container.querySelector(".p-chip--negative")!;
-    expect(chip).toHaveTextContent(/^Known issue$/);
+    expect(chip).toHaveTextContent(/^Failed\. Known issue$/);
     expect(container.querySelector(".p-chip__lead")).not.toBeInTheDocument();
-    expect(screen.getByText("Failed: Known issue")).toBeInTheDocument();
   });
 
   test("shows passes without a lead", () => {
@@ -131,7 +130,7 @@ describe("IntegrationTestDisplay", () => {
     renderDisplay({
       status: "not_tested",
       lead: null,
-      label: "Not tested yet",
+      label: "Not tested",
       environment: null,
     });
     expect(screen.queryByText("Environment")).not.toBeInTheDocument();

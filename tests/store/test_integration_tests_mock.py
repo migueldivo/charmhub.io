@@ -88,8 +88,8 @@ class TestBuildResult(TestCase):
     def test_known_charm_issue_links_the_issue(self):
         result = mock.build_result(CHARM_A, CERTIFICATES, LEGO, True)
         self.assertEqual(result["status"], "known_charm_issue")
-        self.assertEqual(result["lead"], "Failed")
-        self.assertEqual(result["label"], "Known issue")
+        self.assertIsNone(result["lead"])
+        self.assertEqual(result["label"], "Failed. Known issue")
         self.assertEqual(result["appearance"], "negative")
         self.assertIn("LEGO", result["description"])
         self.assertTrue(result["issue"]["url"].startswith("https://"))
@@ -102,7 +102,7 @@ class TestBuildResult(TestCase):
         self.assertEqual(result["newer_run"]["version"]["revision"], 310)
         self.assertIn("It failed", result["newer_run"]["text"])
         self.assertEqual(
-            result["newer_run"]["label"], "Failed: Awaiting QA review"
+            result["newer_run"]["label"], "Failed. Awaiting QA review"
         )
 
     def test_untested_pairing_has_no_date_or_test_observer_link(self):

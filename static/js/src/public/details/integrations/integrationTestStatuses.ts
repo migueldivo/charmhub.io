@@ -1,0 +1,56 @@
+import type { IIntegrationTestResult } from "./types";
+
+export const UNAVAILABLE_LABEL = "QA status unavailable";
+
+// Every integration test status, in the order they're explained in the
+// column legend and offered as filters.
+export const INTEGRATION_TEST_STATUSES: {
+  label: string;
+  appearance: IIntegrationTestResult["appearance"] | null;
+  description: string;
+}[] = [
+  {
+    label: "Passed",
+    appearance: "positive",
+    description: "The integration tests passed for the versions shown.",
+  },
+  {
+    label: "Failed. Awaiting QA review",
+    appearance: "negative",
+    description:
+      "The integration tests failed, and the QA team hasn't confirmed the cause yet.",
+  },
+  {
+    label: "Failed. Known issue",
+    appearance: "negative",
+    description:
+      "The integration tests failed because of a known issue in one of the charms.",
+  },
+  {
+    label: "Test interrupted",
+    appearance: "caution",
+    description:
+      "A test infrastructure issue stopped the run, so the result doesn't reflect the charms.",
+  },
+  {
+    label: "Pending",
+    appearance: "information",
+    description: "These versions are scheduled to be tested together.",
+  },
+  {
+    label: "In progress",
+    appearance: "information",
+    description: "These versions are being tested together now.",
+  },
+  {
+    label: "Not tested",
+    appearance: "",
+    description: "These versions haven't been tested together yet.",
+  },
+  {
+    label: UNAVAILABLE_LABEL,
+    appearance: null,
+    description:
+      "The QA test service is currently unavailable. Please try again later.",
+  },
+];

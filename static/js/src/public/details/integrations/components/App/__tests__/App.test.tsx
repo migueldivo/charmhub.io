@@ -121,13 +121,65 @@ describe("App component", () => {
     });
   });
 
-  test("should highlight the active link in the sidebar", async () => {
-    renderWithProviders(<App />);
+  describe("side navigation highlighting", () => {
+    // Where each section heading sits on the page, as jsdom has no layout.
+    const sectionTops: Record<string, number> = {
+      "interface-1": 400,
+      "interface-3": 900,
+      "interface-2": 1400,
+    };
 
-    const activeLink = await screen.findByRole("link", {
-      name: /interface-1/i,
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          const top = (sectionTops[this.id] ?? 0) - window.scrollY;
+          return { top, bottom: top, left: 0, right: 0 } as DOMRect;
+        }
+      );
+      Object.defineProperty(document.documentElement, "scrollHeight", {
+        configurable: true,
+        value: 5000,
+      });
+      window.scrollY = 0;
     });
-    expect(activeLink).toHaveClass("is-active");
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      window.scrollY = 0;
+    });
+
+    const link = (name: string) =>
+      screen.getByRole("link", { name: new RegExp(`^${name}$`) });
+
+    test("highlights the first section at the top of the page", async () => {
+      renderWithProviders(<App />);
+      await screen.findByRole("link", { name: /^interface-1$/ });
+      await waitFor(() => expect(link("interface-1")).toHaveClass("is-active"));
+      expect(link("interface-3")).not.toHaveClass("is-active");
+    });
+
+    test("highlights the section scrolled to", async () => {
+      renderWithProviders(<App />);
+      await screen.findByRole("link", { name: /^interface-1$/ });
+
+      window.scrollY = 850;
+      fireEvent.scroll(window);
+
+      await waitFor(() => expect(link("interface-3")).toHaveClass("is-active"));
+      expect(link("interface-1")).not.toHaveClass("is-active");
+      expect(link("interface-3")).toHaveAttribute("aria-current", "location");
+    });
+
+    test("highlights a section when its link is clicked", async () => {
+      Element.prototype.scrollIntoView = vi.fn();
+      renderWithProviders(<App />);
+      await screen.findByRole("link", { name: /^interface-1$/ });
+
+      fireEvent.click(link("interface-2"));
+
+      await waitFor(() => expect(link("interface-2")).toHaveClass("is-active"));
+      expect(window.location.hash).toBe("#interface-2");
+    });
   });
 });
 

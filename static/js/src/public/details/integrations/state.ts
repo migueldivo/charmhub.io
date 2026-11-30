@@ -6,6 +6,12 @@ export const filterState = atom<IFilterChip[]>([]);
 
 export const filterChipsAtom = atom<ISearchAndFilter[]>([]);
 
+// Sections with no charms matching the selected filters, by section id.
+export const hiddenSectionsAtom = atom<Record<string, boolean>>({});
+
+export const sectionId = (item: { key: string; interface: string }) =>
+  `${item.key}|${item.interface}`;
+
 export const filterChipsSelector = atom(
   (get) => get(filterChipsAtom),
   (get, set, newValue: ISearchAndFilter[]) => {

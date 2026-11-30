@@ -1,74 +1,33 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { Chip } from "@canonical/react-components";
 import Popover from "@canonical/react-ds-global/dist/esm/lib/component/Popover/Popover.js";
 
 import type { IIntegrationTestResult } from "../types";
+import { useHoverPopover } from "../useHoverPopover";
 
 interface IntegrationTestDisplayProps {
   result: IIntegrationTestResult;
   partnerName: string;
 }
 
-// Delays from the design-system tooltip guidelines, so the popover doesn't
-// flash open while the pointer passes over the list.
-const OPEN_DELAY = 400;
-const CLOSE_DELAY = 400;
-
 export const IntegrationTestDisplay = ({
   result,
   partnerName,
 }: IntegrationTestDisplayProps) => {
-  const [open, setOpen] = useState(false);
-  // A click keeps the popover open until Escape, an outside click, or a
-  // second click; hovering alone opens it only while the pointer is over it.
-  const [pinned, setPinned] = useState(false);
+  const { open, onOpenChange, wrapperProps, triggerProps } = useHoverPopover();
   const fullLabel = result.lead
     ? `${result.lead}: ${result.label}`
     : result.label;
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const clicked = useRef(false);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const schedule = (next: boolean, delay: number) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(next), delay);
-  };
-
-  const handleOpenChange = (next: boolean) => {
-    clearTimeout(timer.current);
-    // Clicking a popover that hover already opened should keep it open.
-    if (!next && clicked.current && !pinned) {
-      setPinned(true);
-      setOpen(true);
-      return;
-    }
-    setOpen(next);
-    setPinned(next);
-  };
 
   return (
-    <div
-      className="p-integration-test"
-      onMouseEnter={() => !pinned && schedule(true, open ? 0 : OPEN_DELAY)}
-      onMouseLeave={() => !pinned && schedule(false, CLOSE_DELAY)}
-    >
+    <div className="p-integration-test" {...wrapperProps}>
       <Popover
         open={open}
-        onOpenChange={handleOpenChange}
+        onOpenChange={onOpenChange}
         maxWidth="20rem"
         aria-label={`Integration test with ${partnerName}: ${fullLabel}`}
         trigger={
-          <span
-            onClickCapture={() => {
-              clicked.current = true;
-              // React runs capture and bubble listeners separately, so reset
-              // after the whole click has been handled.
-              setTimeout(() => {
-                clicked.current = false;
-              });
-            }}
-          >
+          <span {...triggerProps}>
             <Chip
               isReadOnly
               isDense

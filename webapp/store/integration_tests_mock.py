@@ -44,16 +44,16 @@ STATUSES = {
     },
     "not_tested": {
         "lead": None,
-        "label": "Not tested yet",
+        "label": "Not tested",
         "appearance": "",
         "description": "These versions haven't been tested together yet.",
         "date_label": "Last run",
     },
-    # Failures are shown as "Failed: <review status>" (the chip's lead and
-    # value), so it's clear the integration tests didn't pass.
+    # Failure labels start with "Failed." so it's clear the integration tests
+    # didn't pass, followed by the review status.
     "awaiting_review": {
-        "lead": "Failed",
-        "label": "Awaiting QA review",
+        "lead": None,
+        "label": "Failed. Awaiting QA review",
         "appearance": "negative",
         "description": (
             "The integration tests failed in the latest QA run, and the QA "
@@ -72,8 +72,8 @@ STATUSES = {
         "date_label": "Run ended",
     },
     "known_charm_issue": {
-        "lead": "Failed",
-        "label": "Known issue",
+        "lead": None,
+        "label": "Failed. Known issue",
         "appearance": "negative",
         "description": (
             "The integration tests failed in the latest QA run because of an "
@@ -298,10 +298,7 @@ def build_result(charm_a, relation, partner, is_default_channel):
         newer_on = _days_ago(seed, 1, 6)
         result["newer_run"] = {
             "version": latest,
-            "label": (
-                f"{STATUSES['awaiting_review']['lead']}: "
-                f"{STATUSES['awaiting_review']['label']}"
-            ),
+            "label": STATUSES["awaiting_review"]["label"],
             "date": _format_date(newer_on),
             "text": (
                 f"A newer version ({latest['label']}) was tested on "

@@ -7,6 +7,8 @@ import { IInterfaceData } from "../../types";
 import { ICharm } from "../../../../../shared/types";
 import { Mock } from "vitest";
 import JotaiTestProvider from "../../../../../test-utils/JotaiTestProvider";
+import { filterState } from "../../state";
+import type { IIntegrationTestResult } from "../../types";
 
 const queryClient = new QueryClient();
 
@@ -187,6 +189,112 @@ describe("InterfaceItem Component", () => {
         "Charm 1",
         "Charm 2",
       ]);
+    });
+  });
+
+  describe("integration test results", () => {
+    const testResult = (label: string): Partial<IIntegrationTestResult> => ({
+      status: "tested",
+      lead: null,
+      label,
+      appearance: "",
+      description: "",
+      charm_b_version: { channel: null, revision: null, label: null },
+      versions: [],
+      environment: null,
+      date: null,
+      newer_run: null,
+      issue: null,
+      test_observer_url: null,
+    });
+
+    beforeAll(() => {
+      global.ResizeObserver ??= class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof ResizeObserver;
+    });
+
+    beforeEach(() => {
+      global.fetch = vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(
+              url.includes("tests.json")
+                ? {
+                    charm: {},
+                    results: {
+                      "test-key|test_interface|test-charm-1":
+                        testResult("Passed"),
+                      "test-key|test_interface|test-charm-2":
+                        testResult("Not tested"),
+                    },
+                  }
+                : { packages: mockCharms }
+            ),
+        })
+      ) as Mock;
+    });
+
+    const renderWithFilters = (values: string[]) =>
+      render(
+        <JotaiTestProvider
+          initialValues={[
+            [
+              filterState,
+              values.map((value) => ({
+                lead: "Integration test result",
+                value,
+              })),
+            ],
+          ]}
+        >
+          <QueryClientProvider client={new QueryClient()}>
+            <InterfaceItem
+              interfaceType="provides"
+              interfaceData={mockData}
+              charmName={mockCharmName}
+            />
+          </QueryClientProvider>
+        </JotaiTestProvider>
+      );
+
+    test("shows the column headings", async () => {
+      renderWithFilters([]);
+      expect(await screen.findByText("Version")).toBeInTheDocument();
+      expect(
+        screen.getByLabelText("About integration test results")
+      ).toBeInTheDocument();
+    });
+
+    test("filters charms by their test result", async () => {
+      renderWithFilters(["Passed"]);
+      await waitFor(() => {
+        expect(
+          screen.queryAllByText(/^Charm \d$/).map((el) => el.textContent)
+        ).toEqual(["Charm 1"]);
+      });
+    });
+
+    test("hides the section when no charms match the filters", async () => {
+      renderWithFilters(["Failed. Known issue"]);
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("heading", { name: /test-key/ })
+        ).not.toBeInTheDocument();
+      });
+      expect(screen.queryByText(/^Charm \d$/)).not.toBeInTheDocument();
+    });
+
+    test("shows charms matching any of the selected results", async () => {
+      renderWithFilters(["Passed", "Not tested"]);
+      await waitFor(() => {
+        expect(
+          screen.queryAllByText(/^Charm \d$/).map((el) => el.textContent)
+        ).toEqual(["Charm 1", "Charm 2"]);
+      });
     });
   });
 });
