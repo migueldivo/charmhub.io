@@ -883,17 +883,13 @@ def details_deployments_data(entity_name):
     channels = sorted(
         {channel["channel"]["name"] for channel in package["channel-map"]}
     )
-    metadata = package["store_front"].get("metadata") or {}
-    assumes = metadata.get("assumes") if isinstance(metadata, dict) else None
     state = request.args.get("state")
     if state not in deployment_stats_mock.STATES:
         state = None
 
     try:
         return jsonify(
-            deployment_stats_mock.build_response(
-                entity_name, channels, assumes, state
-            )
+            deployment_stats_mock.build_response(entity_name, channels, state)
         )
     except deployment_stats_mock.MetricsUnavailable:
         return jsonify({"status": "unavailable"}), 503

@@ -30,6 +30,7 @@ export const okStats: IDeploymentStats = {
     active_models_change: -0.03,
   },
   timeline: {
+    daily: timeline(["24 Nov", "25 Nov", "26 Nov"]),
     weekly: timeline(["6 Nov", "13 Nov", "20 Nov"]),
     monthly: timeline(["Sep", "Oct", "Nov"], true),
   },
@@ -39,12 +40,11 @@ export const okStats: IDeploymentStats = {
   ],
   juju_versions: {
     versions: [
-      { version: "4.0", active_models: 11, share: 0.03, supported: false },
-      { version: "3.6", active_models: 293, share: 0.69, supported: true },
+      { version: "4.0", active_models: 11, share: 0.03 },
+      { version: "3.6", active_models: 293, share: 0.69 },
     ],
     most_used: "3.6",
     most_used_share: 0.69,
-    requirement: "≥ 3.4.3 and < 3.5, or ≥ 3.5.1 and < 4",
   },
 };
 

@@ -38,15 +38,12 @@ export interface IJujuVersion {
   version: string;
   active_models: number;
   share: number;
-  // null when the charm doesn't declare a Juju version in "assumes".
-  supported: boolean | null;
 }
 
 export interface IJujuVersions {
   versions: IJujuVersion[];
   most_used: string;
   most_used_share: number;
-  requirement: string | null;
 }
 
 export interface IDeploymentStats {
@@ -57,6 +54,7 @@ export interface IDeploymentStats {
   first_day_label: string;
   summary?: IDeploymentSummary;
   timeline?: {
+    daily: ITimeline;
     weekly: ITimeline;
     monthly: ITimeline;
   } | null;

@@ -31,6 +31,7 @@ AS_OF = REFERENCE_DATE - timedelta(days=1)
 HISTORY_DAYS = 365
 # With less history than this, trends would be misleading.
 MIN_TREND_DAYS = 28
+DAYS_SHOWN = 30
 WEEKS_SHOWN = 12
 MONTHS_SHOWN = 12
 
@@ -53,9 +54,6 @@ JUJU_WEIGHTS = {
     "3.1": 4,
     "2.9": 6,
 }
-# Juju versions the charm doesn't support are still used by models that
-# run older revisions, just less.
-UNSUPPORTED_JUJU_FACTOR = 0.15
 
 CALIBRATION = {
     # From the Store team's sample: about 400 active models, mostly on
@@ -246,19 +244,17 @@ def _channel_series(name, channels, first, days):
     return series
 
 
-def _juju_shares(name, assumes):
-    weights = {}
-    for version in JUJU_VERSIONS:
-        weight = JUJU_WEIGHTS[version] * _jitter(0.7, 1.3, name, version)
-        if juju_version_supported(assumes, version) is False:
-            weight *= UNSUPPORTED_JUJU_FACTOR
-        weights[version] = weight
+def _juju_shares(name):
+    weights = {
+        version: JUJU_WEIGHTS[version] * _jitter(0.7, 1.3, name, version)
+        for version in JUJU_VERSIONS
+    }
     total = sum(weights.values())
     return {version: weight / total for version, weight in weights.items()}
 
 
-def _juju_series(name, assumes, first, days):
-    shares = _juju_shares(name, assumes)
+def _juju_series(name, first, days):
+    shares = _juju_shares(name)
     return {
         version: [
             round(
@@ -272,7 +268,7 @@ def _juju_series(name, assumes, first, days):
     }
 
 
-def fetch_metrics(name, channels, assumes, filters, first=None):
+def fetch_metrics(name, channels, filters, first=None):
     """
     Answer a metrics request like the snap metrics API does. Each filter
     has a metric_name, start and end (ISO dates). Supported metrics:
@@ -309,104 +305,10 @@ def fetch_metrics(name, channels, assumes, filters, first=None):
         elif days and metric_name == "installed_base_by_juju_version":
             entry["series"] = [
                 {"name": version, "values": values}
-                for version, values in _juju_series(
-                    name, assumes, first, days
-                ).items()
+                for version, values in _juju_series(name, first, days).items()
             ]
         metrics.append(entry)
     return {"metrics": metrics}
-
-
-_JUJU_CONSTRAINT = re.compile(r"^juju\s*(>=|<=|==|=|>|<)?\s*([0-9][0-9.]*)?$")
-_SYMBOLS = {">=": "≥", "<=": "≤", ">": ">", "<": "<", "==": "=", "=": "="}
-
-
-def _pad(version):
-    return (tuple(version) + (0, 0, 0))[:3]
-
-
-def _compare(operator, left, right):
-    return {
-        ">=": left >= right,
-        "<=": left <= right,
-        ">": left > right,
-        "<": left < right,
-        "==": left == right,
-        "=": left == right,
-    }[operator]
-
-
-def _evaluate(expression, version):
-    """
-    None when the expression says nothing about the Juju version, otherwise
-    whether the version satisfies it.
-    """
-    if isinstance(expression, str):
-        match = _JUJU_CONSTRAINT.match(expression.strip())
-        if not match or not match.group(1):
-            return None
-        operator, required = match.groups()
-        return _compare(
-            operator, _pad(version), _pad(_version_tuple(required))
-        )
-    if isinstance(expression, dict):
-        if "any-of" in expression:
-            results = [_evaluate(e, version) for e in expression["any-of"]]
-            known = [result for result in results if result is not None]
-            return any(known) if known else None
-        if "all-of" in expression:
-            return _evaluate(expression["all-of"], version)
-        return None
-    if isinstance(expression, list):
-        known = [
-            result
-            for result in (_evaluate(e, version) for e in expression)
-            if result is not None
-        ]
-        return all(known) if known else None
-    return None
-
-
-def juju_version_supported(assumes, version):
-    """
-    Whether a Juju minor version, such as "3.6", satisfies the charm's
-    "assumes". Uses the latest patch release of that version. None when the
-    charm doesn't declare a Juju version.
-    """
-    if not assumes:
-        return None
-    return _evaluate(assumes, _version_tuple(version) + (999,))
-
-
-def _describe(expression):
-    if isinstance(expression, str):
-        match = _JUJU_CONSTRAINT.match(expression.strip())
-        if not match or not match.group(1):
-            return None
-        operator, required = match.groups()
-        return f"{_SYMBOLS[operator]} {required}"
-    if isinstance(expression, dict):
-        if "any-of" in expression:
-            parts = [_describe(e) for e in expression["any-of"]]
-            return ", or ".join(part for part in parts if part) or None
-        if "all-of" in expression:
-            return _describe(expression["all-of"])
-        return None
-    if isinstance(expression, list):
-        parts = [_describe(e) for e in expression]
-        return " and ".join(part for part in parts if part) or None
-    return None
-
-
-def describe_juju_requirement(assumes):
-    """The charm's Juju requirement in words, or None if it has none."""
-    description = _describe(assumes) if assumes else None
-    if not description:
-        return None
-    simple = re.fullmatch(r"≥ ([0-9.]+)", description)
-    if simple:
-        return f"{simple.group(1)} or later"
-    return description
 
 
 def _mean(values):
@@ -417,6 +319,24 @@ def _change(current, previous):
     if not previous:
         return None
     return round((current - previous) / previous, 4)
+
+
+def _day_buckets(first):
+    buckets = []
+    for index in range(DAYS_SHOWN - 1, -1, -1):
+        day = AS_OF - timedelta(days=index)
+        if day < first:
+            continue
+        buckets.append(
+            {
+                "label": f"{day.day} {day:%b}",
+                "long_label": _format_day(day),
+                "start": day,
+                "end": day,
+                "partial": False,
+            }
+        )
+    return buckets
 
 
 def _week_buckets(first):
@@ -551,7 +471,7 @@ def _breakdown(channel_series):
     return channels
 
 
-def _juju_versions(juju_metric, assumes):
+def _juju_versions(juju_metric):
     series = juju_metric["series"] if juju_metric["status"] == "OK" else []
     recent = {s["name"]: round(_mean(s["values"][-7:])) for s in series}
     total = sum(recent.values())
@@ -562,7 +482,6 @@ def _juju_versions(juju_metric, assumes):
             "version": version,
             "active_models": value,
             "share": round(value / total, 4),
-            "supported": juju_version_supported(assumes, version),
         }
         for version, value in sorted(
             recent.items(),
@@ -576,7 +495,6 @@ def _juju_versions(juju_metric, assumes):
         "versions": versions,
         "most_used": most_used["version"],
         "most_used_share": most_used["share"],
-        "requirement": describe_juju_requirement(assumes),
     }
 
 
@@ -589,7 +507,7 @@ def _metric(response, metric_name):
     raise MetricsUnavailable(metric_name)
 
 
-def build_response(name, channels, assumes=None, state=None):
+def build_response(name, channels, state=None):
     """
     Everything the deployment stats on the charm page show. state forces
     "new" (published 11 days ago) or "unavailable" to demo those states.
@@ -607,7 +525,6 @@ def build_response(name, channels, assumes=None, state=None):
     response = fetch_metrics(
         name,
         channels,
-        assumes,
         [
             {"metric_name": "daily_downloads", "start": start, "end": end},
             {
@@ -662,6 +579,9 @@ def build_response(name, channels, assumes=None, state=None):
     timeline = None
     if has_trend:
         timeline = {
+            "daily": _timeline(
+                days, downloads, channel_series, _day_buckets(first)
+            ),
             "weekly": _timeline(
                 days, downloads, channel_series, _week_buckets(first)
             ),
@@ -676,5 +596,5 @@ def build_response(name, channels, assumes=None, state=None):
         "summary": summary,
         "timeline": timeline,
         "breakdown": _breakdown(channel_series),
-        "juju_versions": _juju_versions(juju_metric, assumes),
+        "juju_versions": _juju_versions(juju_metric),
     }

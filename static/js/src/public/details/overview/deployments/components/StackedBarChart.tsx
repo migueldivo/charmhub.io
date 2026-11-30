@@ -71,8 +71,8 @@ export const StackedBarChart = ({
   const barWidth = Math.min(MAX_BAR_WIDTH, band * 0.6);
   const y = (value: number) =>
     MARGIN.top + innerHeight - (value / max) * innerHeight;
-  // On narrow screens, label every other bar so the labels don't overlap.
-  const labelEvery = band < 40 ? 2 : 1;
+  // Skip labels when bars are too narrow for them, so they don't overlap.
+  const labelEvery = band > 0 ? Math.max(1, Math.ceil(48 / band)) : 1;
   const showTotals = band >= 28;
   const hasPartial = buckets.some((bucket) => bucket.partial);
   const unitFor = (value: number) =>

@@ -115,17 +115,6 @@
       height: 0.75rem;
       min-width: 2px;
     }
-
-    .is-unsupported {
-      th,
-      td {
-        color: $color-mid-dark;
-      }
-
-      .p-juju-versions__bar {
-        background-color: #a3a3a3;
-      }
-    }
   }
 
   .p-deployment-stats__definitions p {

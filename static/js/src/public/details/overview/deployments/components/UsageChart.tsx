@@ -13,10 +13,17 @@ import SegmentedToggle from "./SegmentedToggle";
 import StackedBarChart from "./StackedBarChart";
 
 type Metric = "deployments" | "active_models";
-type Range = "weekly" | "monthly";
+type Range = "daily" | "weekly" | "monthly";
+
+const PERIODS: Record<Range, { name: string; heading: string }> = {
+  daily: { name: "day", heading: "Day" },
+  weekly: { name: "week", heading: "Week" },
+  monthly: { name: "month", heading: "Month" },
+};
 
 type Props = {
   timeline: {
+    daily: ITimeline;
     weekly: ITimeline;
     monthly: ITimeline;
   };
@@ -24,10 +31,10 @@ type Props = {
 
 export const UsageChart = ({ timeline }: Props) => {
   const [metric, setMetric] = useState<Metric>("deployments");
-  const [range, setRange] = useState<Range>("weekly");
+  const [range, setRange] = useState<Range>("daily");
 
   const data = timeline[range];
-  const period = range === "weekly" ? "week" : "month";
+  const period = PERIODS[range].name;
   const isDeployments = metric === "deployments";
   const unit = isDeployments ? "deployments" : "active models";
   const title = isDeployments
@@ -93,6 +100,7 @@ export const UsageChart = ({ timeline }: Props) => {
             value={range}
             onChange={setRange}
             options={[
+              { value: "daily", label: "30 days" },
               { value: "weekly", label: "12 weeks" },
               { value: "monthly", label: "12 months" },
             ]}
@@ -112,7 +120,7 @@ export const UsageChart = ({ timeline }: Props) => {
           <caption className="u-off-screen">{title}</caption>
           <thead>
             <tr>
-              <th scope="col">{range === "weekly" ? "Week" : "Month"}</th>
+              <th scope="col">{PERIODS[range].heading}</th>
               {series.length > 1 &&
                 series.map((item) => (
                   <th key={item.name} scope="col" className="u-align--right">

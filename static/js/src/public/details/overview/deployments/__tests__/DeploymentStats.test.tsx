@@ -36,7 +36,7 @@ describe("DeploymentStats", () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
-    await screen.findByRole("heading", { name: /Deployments per week/ });
+    await screen.findByRole("heading", { name: /Deployments per day/ });
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "/postgresql/deployments.json"
     );
@@ -56,11 +56,25 @@ describe("DeploymentStats", () => {
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
     const chart = await screen.findByRole("img", {
-      name: /Deployments per week/,
+      name: /Deployments per day/,
     });
     expect(chart).toHaveAccessibleName(
-      expect.stringContaining("Highest: 3,200 deployments (20 Nov 2026)")
+      expect.stringContaining("Highest: 3,200 deployments (26 Nov 2026)")
     );
+  });
+
+  test("shows the last 30 days by default", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(
+      await screen.findByRole("button", { name: "30 days" })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "12 weeks" }));
+    expect(
+      screen.getByRole("heading", { name: "Deployments per week" })
+    ).toBeInTheDocument();
   });
 
   test("shows active models by channel", async () => {
@@ -72,7 +86,7 @@ describe("DeploymentStats", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: "Active models per week, by channel",
+        name: "Active models per day, by channel",
       })
     ).toBeInTheDocument();
     expect(
@@ -108,21 +122,23 @@ describe("DeploymentStats", () => {
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
     const table = await screen.findByRole("table", {
-      name: "Deployments per week",
+      name: "Deployments per day",
     });
-    expect(within(table).getByText("20 Nov 2026")).toBeInTheDocument();
+    expect(within(table).getByText("26 Nov 2026")).toBeInTheDocument();
     expect(within(table).getByText("3,200")).toBeInTheDocument();
   });
 
-  test("shows which Juju versions the charm supports", async () => {
+  test("shows which Juju versions users run the charm on", async () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
     expect(
-      await screen.findByText(/latest revision supports Juju ≥ 3.4.3/)
+      await screen.findByText(/Most users run this charm on/)
+    ).toHaveTextContent("Juju 3.6, with 69% of active models");
+    expect(
+      screen.getByRole("row", { name: "3.6 69% 293" })
     ).toBeInTheDocument();
-    const row = screen.getByRole("row", { name: /4.0/ });
-    expect(within(row).getByText("No")).toBeInTheDocument();
+    expect(screen.queryByText(/supported/i)).not.toBeInTheDocument();
   });
 
   test("explains a new charm has no trends yet", async () => {
