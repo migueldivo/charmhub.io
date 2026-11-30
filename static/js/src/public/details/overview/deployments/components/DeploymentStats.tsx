@@ -178,19 +178,6 @@ export const DeploymentStats = ({ charm }: Props) => {
           </div>
         )}
       </div>
-
-      <h3 className="p-heading--5">About these numbers</h3>
-      <div className="p-deployment-stats__definitions p-text--small">
-        <p>
-          <strong>Deployments:</strong> {DEFINITIONS.deployments}
-        </p>
-        <p>
-          <strong>Active models:</strong> {DEFINITIONS.activeModels}
-        </p>
-        <p>
-          <strong>Juju versions:</strong> {DEFINITIONS.jujuVersions}
-        </p>
-      </div>
     </>
   );
 };

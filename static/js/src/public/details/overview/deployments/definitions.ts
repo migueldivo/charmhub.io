@@ -1,5 +1,5 @@
-// What each number counts. Shown in tooltips and in the "About these
-// numbers" note, so it's available without hovering.
+// What each number counts, shown in the info tooltips. They open on keyboard
+// focus as well as hover.
 export const DEFINITIONS = {
   deployments:
     "Each time Juju downloads this charm to deploy or refresh an application. " +
