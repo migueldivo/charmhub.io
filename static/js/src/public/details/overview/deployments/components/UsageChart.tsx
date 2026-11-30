@@ -1,12 +1,7 @@
 import { useState } from "react";
 
 import { DEFINITIONS } from "../definitions";
-import {
-  CHART_COLOURS,
-  formatCompact,
-  formatNumber,
-  seriesColours,
-} from "../format";
+import { CHART_COLOURS, formatNumber, seriesColours } from "../format";
 import type { ITimeline } from "../types";
 import { HeadingWithInfo } from "./InfoTooltip";
 import SegmentedToggle from "./SegmentedToggle";
@@ -67,7 +62,7 @@ export const UsageChart = ({ timeline }: Props) => {
       `${buckets[buckets.length - 1].longLabel}. Highest: ` +
       `${formatNumber(totals[peak])} ${unit} (${buckets[peak].longLabel}). ` +
       `Latest: ${formatNumber(totals[totals.length - 1])} ${unit}. ` +
-      "The data is also available as a table below the chart."
+      "The numbers are also in the table after the chart."
     : `${title}: no data.`;
 
   return (
@@ -114,10 +109,10 @@ export const UsageChart = ({ timeline }: Props) => {
         series={series}
         unit={unit}
       />
-      <details className="p-deployment-stats__data">
-        <summary>Show the chart data as a table</summary>
+      {/* The chart's numbers for screen readers. */}
+      <div className="u-off-screen">
         <table>
-          <caption className="u-off-screen">{title}</caption>
+          <caption>{title}</caption>
           <thead>
             <tr>
               <th scope="col">{PERIODS[range].heading}</th>
@@ -153,12 +148,7 @@ export const UsageChart = ({ timeline }: Props) => {
             ))}
           </tbody>
         </table>
-        <p className="p-text--small u-text--muted u-no-margin--bottom">
-          Active models are a daily average for each period. Deployments are the
-          total for each period. Numbers above the bars are rounded, for example{" "}
-          {formatCompact(1234)}.
-        </p>
-      </details>
+      </div>
     </div>
   );
 };

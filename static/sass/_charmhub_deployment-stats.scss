@@ -81,19 +81,6 @@
     gap: $sph--small;
   }
 
-  .p-deployment-stats__data {
-    margin-bottom: 0;
-    margin-top: $spv--small;
-
-    summary {
-      cursor: pointer;
-    }
-
-    table {
-      margin-top: $spv--small;
-    }
-  }
-
   .p-deployment-stats__table {
     th,
     td {
