@@ -63,7 +63,7 @@ describe("DeploymentStats", () => {
     );
   });
 
-  test("switches to active models by track and channel", async () => {
+  test("shows active models by channel", async () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
@@ -71,15 +71,18 @@ describe("DeploymentStats", () => {
       await screen.findByRole("button", { name: "Active models" })
     );
     expect(
-      screen.getByRole("heading", { name: /Active models per week, by track/ })
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Track 14").length).toBeGreaterThan(0);
-
-    await userEvent.click(screen.getByRole("button", { name: "By channel" }));
-    expect(
       screen.getByRole("heading", {
-        name: /Active models per week, by channel/,
+        name: "Active models per week, by channel",
       })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /track/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Active models by channel" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("row", { name: "14/stable 204 48%" })
     ).toBeInTheDocument();
   });
 

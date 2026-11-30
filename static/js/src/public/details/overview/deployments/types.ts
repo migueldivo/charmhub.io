@@ -16,10 +16,8 @@ export interface ITimelineBucket {
 export interface ITimeline {
   buckets: ITimelineBucket[];
   deployments: number[];
-  active_models: {
-    track: ISeries[];
-    channel: ISeries[];
-  };
+  // One series per channel, with the smallest grouped as "Other channels".
+  active_models: ISeries[];
 }
 
 export interface IDeploymentSummary {
@@ -30,19 +28,10 @@ export interface IDeploymentSummary {
   active_models_change: number | null;
 }
 
-export interface IBreakdownChannel {
-  name: string;
-  risk: string;
-  branch: string | null;
-  active_models: number;
-  share: number;
-}
-
-export interface IBreakdownTrack {
+export interface IChannelActiveModels {
   name: string;
   active_models: number;
   share: number;
-  channels: IBreakdownChannel[];
 }
 
 export interface IJujuVersion {
@@ -71,6 +60,6 @@ export interface IDeploymentStats {
     weekly: ITimeline;
     monthly: ITimeline;
   } | null;
-  breakdown?: IBreakdownTrack[];
+  breakdown?: IChannelActiveModels[];
   juju_versions?: IJujuVersions | null;
 }

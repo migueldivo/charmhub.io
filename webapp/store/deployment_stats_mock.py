@@ -38,9 +38,9 @@ RISKS = ["stable", "candidate", "beta", "edge"]
 RISK_WEIGHTS = {"stable": 1.0, "candidate": 0.04, "beta": 0.025, "edge": 0.03}
 BRANCH_WEIGHT = 0.005
 
-# Series below these shares of active models are grouped as "Other" in the
-# chart, so the legend stays readable. The breakdown table lists them all.
-MIN_TRACK_SHARE = 0.01
+# Channels below this share of active models are grouped as "Other channels"
+# in the chart, so the legend stays readable. The breakdown table lists them
+# all.
 MIN_CHANNEL_SHARE = 0.02
 
 JUJU_VERSIONS = ["4.0", "3.6", "3.5", "3.4", "3.3", "3.1", "2.9"]
@@ -467,30 +467,30 @@ def _month_buckets(first):
     return buckets
 
 
-def _group_series(series_by_name, key, min_share, other_label):
+def _group_channels(channel_series):
     """
-    Sum daily series into groups (for example tracks), order them by recent
-    active models and fold the smallest into "Other".
+    Order channels by recent active models and fold the smallest into
+    "Other channels", so the chart legend stays readable.
     """
-    grouped = {}
-    for name, values in series_by_name.items():
-        group = key(name)
-        if group not in grouped:
-            grouped[group] = [0] * len(values)
-        grouped[group] = [a + b for a, b in zip(grouped[group], values)]
-
-    recent = {name: _mean(values[-7:]) for name, values in grouped.items()}
+    recent = {
+        name: _mean(values[-7:]) for name, values in channel_series.items()
+    }
     total = sum(recent.values()) or 1
-    ordered = sorted(grouped, key=lambda name: (-recent[name], name))
-    kept = [name for name in ordered if recent[name] / total >= min_share]
+    ordered = sorted(channel_series, key=lambda name: (-recent[name], name))
+    kept = [
+        name for name in ordered if recent[name] / total >= MIN_CHANNEL_SHARE
+    ]
     folded = [name for name in ordered if name not in kept]
 
-    result = [(name, grouped[name]) for name in kept]
+    result = [(name, channel_series[name]) for name in kept]
     if len(folded) == 1:
-        result.append((folded[0], grouped[folded[0]]))
+        result.append((folded[0], channel_series[folded[0]]))
     elif folded:
-        other = [sum(values) for values in zip(*(grouped[n] for n in folded))]
-        result.append((other_label, other))
+        other = [
+            sum(values)
+            for values in zip(*(channel_series[name] for name in folded))
+        ]
+        result.append(("Other channels", other))
     return result
 
 
@@ -508,25 +508,6 @@ def _bucket_values(days, values, buckets, aggregate):
 
 
 def _timeline(days, downloads, channel_series, buckets):
-    by_track = _group_series(
-        channel_series,
-        lambda channel: parse_channel(channel)["track"],
-        MIN_TRACK_SHARE,
-        "Other tracks",
-    )
-    by_channel = _group_series(
-        channel_series,
-        lambda channel: channel,
-        MIN_CHANNEL_SHARE,
-        "Other channels",
-    )
-
-    def series(groups):
-        return [
-            {"name": name, "values": _bucket_values(days, v, buckets, _mean)}
-            for name, v in groups
-        ]
-
     return {
         "buckets": [
             {
@@ -539,47 +520,35 @@ def _timeline(days, downloads, channel_series, buckets):
             for bucket in buckets
         ],
         "deployments": _bucket_values(days, downloads, buckets, sum),
-        "active_models": {
-            "track": series(by_track),
-            "channel": series(by_channel),
-        },
+        # One series per channel, averaged over each period.
+        "active_models": [
+            {
+                "name": name,
+                "values": _bucket_values(days, values, buckets, _mean),
+            }
+            for name, values in _group_channels(channel_series)
+        ],
     }
 
 
 def _breakdown(channel_series):
+    """Every channel with active models, from most to fewest."""
     recent = {
         channel: round(_mean(values[-7:]))
         for channel, values in channel_series.items()
     }
     total = sum(recent.values()) or 1
-    tracks = {}
-    for channel, value in recent.items():
-        if not value:
-            continue
-        parsed = parse_channel(channel)
-        tracks.setdefault(parsed["track"], []).append(
-            {
-                "name": parsed["name"],
-                "risk": parsed["risk"],
-                "branch": parsed["branch"],
-                "active_models": value,
-                "share": round(value / total, 4),
-            }
-        )
-    result = []
-    for track, channels in tracks.items():
-        channels.sort(key=lambda c: (-c["active_models"], c["name"]))
-        track_total = sum(c["active_models"] for c in channels)
-        result.append(
-            {
-                "name": track,
-                "active_models": track_total,
-                "share": round(track_total / total, 4),
-                "channels": channels,
-            }
-        )
-    result.sort(key=lambda t: (-t["active_models"], t["name"]))
-    return result
+    channels = [
+        {
+            "name": parse_channel(channel)["name"],
+            "active_models": value,
+            "share": round(value / total, 4),
+        }
+        for channel, value in recent.items()
+        if value
+    ]
+    channels.sort(key=lambda c: (-c["active_models"], c["name"]))
+    return channels
 
 
 def _juju_versions(juju_metric, assumes):

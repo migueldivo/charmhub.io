@@ -1,12 +1,10 @@
-import { Fragment } from "react";
-
 import { DEFINITIONS } from "../definitions";
 import { formatNumber, formatShare } from "../format";
-import type { IBreakdownTrack } from "../types";
+import type { IChannelActiveModels } from "../types";
 import { HeadingWithInfo } from "./InfoTooltip";
 
 type Props = {
-  breakdown: IBreakdownTrack[];
+  breakdown: IChannelActiveModels[];
 };
 
 export const ChannelBreakdown = ({ breakdown }: Props) => (
@@ -18,12 +16,12 @@ export const ChannelBreakdown = ({ breakdown }: Props) => (
         message: DEFINITIONS.activeModels,
       }}
     >
-      Active models by track and channel
+      Active models by channel
     </HeadingWithInfo>
     <table className="p-deployment-stats__table">
       <thead>
         <tr>
-          <th scope="col">Track and channel</th>
+          <th scope="col">Channel</th>
           <th scope="col" className="u-align--right">
             Active models
           </th>
@@ -33,25 +31,14 @@ export const ChannelBreakdown = ({ breakdown }: Props) => (
         </tr>
       </thead>
       <tbody>
-        {breakdown.map((track) => (
-          <Fragment key={track.name}>
-            <tr className="p-deployment-stats__track">
-              <th scope="row">Track {track.name}</th>
-              <td className="u-align--right">
-                {formatNumber(track.active_models)}
-              </td>
-              <td className="u-align--right">{formatShare(track.share)}</td>
-            </tr>
-            {track.channels.map((channel) => (
-              <tr key={channel.name} className="p-deployment-stats__channel">
-                <th scope="row">{channel.name}</th>
-                <td className="u-align--right">
-                  {formatNumber(channel.active_models)}
-                </td>
-                <td className="u-align--right">{formatShare(channel.share)}</td>
-              </tr>
-            ))}
-          </Fragment>
+        {breakdown.map((channel) => (
+          <tr key={channel.name}>
+            <th scope="row">{channel.name}</th>
+            <td className="u-align--right">
+              {formatNumber(channel.active_models)}
+            </td>
+            <td className="u-align--right">{formatShare(channel.share)}</td>
+          </tr>
         ))}
       </tbody>
     </table>

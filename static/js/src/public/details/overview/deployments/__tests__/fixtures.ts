@@ -9,17 +9,11 @@ const timeline = (labels: string[], partialLast = false): ITimeline => ({
     partial: partialLast && index === labels.length - 1,
   })),
   deployments: labels.map((_, index) => 3000 + index * 100),
-  active_models: {
-    track: [
-      { name: "14", values: labels.map(() => 200) },
-      { name: "16", values: labels.map(() => 100) },
-    ],
-    channel: [
-      { name: "14/stable", values: labels.map(() => 190) },
-      { name: "16/stable", values: labels.map(() => 95) },
-      { name: "Other channels", values: labels.map(() => 15) },
-    ],
-  },
+  active_models: [
+    { name: "14/stable", values: labels.map(() => 190) },
+    { name: "16/stable", values: labels.map(() => 95) },
+    { name: "Other channels", values: labels.map(() => 15) },
+  ],
 });
 
 export const okStats: IDeploymentStats = {
@@ -40,27 +34,8 @@ export const okStats: IDeploymentStats = {
     monthly: timeline(["Sep", "Oct", "Nov"], true),
   },
   breakdown: [
-    {
-      name: "14",
-      active_models: 223,
-      share: 0.52,
-      channels: [
-        {
-          name: "14/stable",
-          risk: "stable",
-          branch: null,
-          active_models: 204,
-          share: 0.48,
-        },
-        {
-          name: "14/edge",
-          risk: "edge",
-          branch: null,
-          active_models: 3,
-          share: 0.007,
-        },
-      ],
-    },
+    { name: "14/stable", active_models: 204, share: 0.48 },
+    { name: "14/edge", active_models: 3, share: 0.007 },
   ],
   juju_versions: {
     versions: [

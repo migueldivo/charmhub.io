@@ -5,7 +5,6 @@ import {
   CHART_COLOURS,
   formatCompact,
   formatNumber,
-  isOtherSeries,
   seriesColours,
 } from "../format";
 import type { ITimeline } from "../types";
@@ -15,7 +14,6 @@ import StackedBarChart from "./StackedBarChart";
 
 type Metric = "deployments" | "active_models";
 type Range = "weekly" | "monthly";
-type Grouping = "track" | "channel";
 
 type Props = {
   timeline: {
@@ -27,7 +25,6 @@ type Props = {
 export const UsageChart = ({ timeline }: Props) => {
   const [metric, setMetric] = useState<Metric>("deployments");
   const [range, setRange] = useState<Range>("weekly");
-  const [grouping, setGrouping] = useState<Grouping>("track");
 
   const data = timeline[range];
   const period = range === "weekly" ? "week" : "month";
@@ -35,20 +32,16 @@ export const UsageChart = ({ timeline }: Props) => {
   const unit = isDeployments ? "deployments" : "active models";
   const title = isDeployments
     ? `Deployments per ${period}`
-    : `Active models per ${period}, by ${grouping}`;
+    : `Active models per ${period}, by channel`;
 
   const rawSeries = isDeployments
     ? [{ name: "Deployments", values: data.deployments }]
-    : data.active_models[grouping];
+    : data.active_models;
   const colours = isDeployments
     ? [CHART_COLOURS[0]]
     : seriesColours(rawSeries.map((item) => item.name));
   const series = rawSeries.map((item, index) => ({
     ...item,
-    name:
-      !isDeployments && grouping === "track" && !isOtherSeries(item.name)
-        ? `Track ${item.name}`
-        : item.name,
     colour: colours[index],
   }));
   const buckets = data.buckets.map((bucket) => ({
@@ -95,17 +88,6 @@ export const UsageChart = ({ timeline }: Props) => {
               { value: "active_models", label: "Active models" },
             ]}
           />
-          {!isDeployments && (
-            <SegmentedToggle
-              label="Group active models by"
-              value={grouping}
-              onChange={setGrouping}
-              options={[
-                { value: "track", label: "By track" },
-                { value: "channel", label: "By channel" },
-              ]}
-            />
-          )}
           <SegmentedToggle
             label="Period"
             value={range}
@@ -117,12 +99,6 @@ export const UsageChart = ({ timeline }: Props) => {
           />
         </div>
       </div>
-      {!isDeployments && (
-        <p className="p-text--small u-text--muted">
-          A track is a major version line, such as 16. A channel is a track and
-          its risk level, such as 16/stable.
-        </p>
-      )}
       <StackedBarChart
         title={title}
         description={description}

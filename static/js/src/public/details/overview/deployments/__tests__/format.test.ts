@@ -52,7 +52,7 @@ describe("niceTicks", () => {
 
 describe("seriesColours", () => {
   test("gives grouped series a neutral colour", () => {
-    const colours = seriesColours(["14", "16", "Other tracks"]);
+    const colours = seriesColours(["14/stable", "16/stable", "Other channels"]);
     expect(colours[0]).not.toBe(colours[1]);
     expect(colours[2]).toBe(OTHER_COLOUR);
   });

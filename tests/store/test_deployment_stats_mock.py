@@ -143,8 +143,8 @@ class TestBuildResponse(TestCase):
         # The sample had about 350 to 420 active models a day.
         self.assertTrue(350 <= summary["active_models"] <= 500)
         self.assertEqual(
-            [track["name"] for track in self.response["breakdown"]],
-            ["14", "latest", "16"],
+            [channel["name"] for channel in self.response["breakdown"][:3]],
+            ["14/stable", "latest/stable", "16/stable"],
         )
 
     def test_card_and_page_show_the_same_total(self):
@@ -174,23 +174,25 @@ class TestBuildResponse(TestCase):
 
     def test_active_models_are_averaged_not_summed(self):
         weekly = self.response["timeline"]["weekly"]["active_models"]
-        last_week = sum(series["values"][-1] for series in weekly["track"])
+        last_week = sum(series["values"][-1] for series in weekly)
         # Summing seven days would give about seven times the daily count.
         self.assertLess(
             abs(last_week - self.response["summary"]["active_models"]), 50
         )
 
-    def test_small_channels_are_grouped(self):
-        channels = self.response["timeline"]["weekly"]["active_models"][
-            "channel"
-        ]
+    def test_small_channels_are_grouped_in_the_chart(self):
+        channels = self.response["timeline"]["weekly"]["active_models"]
         self.assertEqual(channels[-1]["name"], "Other channels")
-        listed = [
-            channel["name"]
-            for track in self.response["breakdown"]
-            for channel in track["channels"]
-        ]
+        listed = [channel["name"] for channel in self.response["breakdown"]]
         self.assertIn("16/edge", listed)
+
+    def test_breakdown_is_by_channel(self):
+        breakdown = self.response["breakdown"]
+        self.assertEqual(set(breakdown[0]), {"name", "active_models", "share"})
+        self.assertEqual(
+            [c["active_models"] for c in breakdown],
+            sorted((c["active_models"] for c in breakdown), reverse=True),
+        )
 
     def test_current_month_is_partial(self):
         months = self.response["timeline"]["monthly"]["buckets"]
