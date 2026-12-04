@@ -211,11 +211,6 @@
     opacity: 0.25;
   }
 
-  .p-stacked-bar-chart__legend-item,
-  .p-donut-chart__legend-item {
-    cursor: default;
-  }
-
   .p-donut-chart__ring {
     height: 10rem;
     margin-bottom: $spv--large;
@@ -229,6 +224,9 @@
     flex-direction: column;
     inset: 0;
     justify-content: center;
+
+    // It covers the ring, so let the pointer reach the segments.
+    pointer-events: none;
     position: absolute;
 
     > * {
@@ -315,19 +313,58 @@
   }
 
   .p-stacked-bar-chart__legend {
-    display: flex;
-    flex-wrap: wrap;
-    font-size: 0.875rem;
-    gap: $spv--x-small $sph--large;
-    list-style: none;
-    margin: $spv--small 0 0;
-    padding: 0;
-  }
-
-  .p-stacked-bar-chart__legend-item {
     align-items: center;
     display: flex;
+    flex-wrap: wrap;
+    gap: $spv--x-small $sph--large;
+    margin-top: $spv--small;
+  }
+
+  .p-stacked-bar-chart__legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spv--x-small $sph--large;
+  }
+
+  // Legend items are buttons that show only their series when clicked.
+  .p-stacked-bar-chart__legend-item {
+    align-items: center;
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    font-size: 0.875rem;
+    font-weight: 400;
     gap: $sph--x-small;
+    line-height: 1.5rem;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+    width: auto;
+
+    &:hover,
+    &:active {
+      background: none;
+    }
+
+    &[aria-pressed="true"] {
+      background: none;
+      font-weight: 550;
+    }
+  }
+
+  // Goes back to every series after one was picked in the legend.
+  .p-stacked-bar-chart__reset {
+    color: $color-link;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    padding: 0;
+
+    &:hover {
+      background: none;
+      text-decoration: underline;
+    }
   }
 
   .p-stacked-bar-chart__swatch {

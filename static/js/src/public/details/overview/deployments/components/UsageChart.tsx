@@ -27,6 +27,8 @@ type Props = {
 export const UsageChart = ({ timeline }: Props) => {
   const [metric, setMetric] = useState<Metric>("deployments");
   const [range, setRange] = useState<Range>("daily");
+  // A channel picked from the legend, to show on its own.
+  const [selected, setSelected] = useState<string | null>(null);
 
   const data = timeline[range];
   const period = PERIODS[range].name;
@@ -34,7 +36,9 @@ export const UsageChart = ({ timeline }: Props) => {
   const unit = isDeployments ? "deployments" : "active models";
   const title = isDeployments
     ? `Deployments per ${period}`
-    : `Active models per ${period}, by channel`;
+    : selected && data.active_models.some((item) => item.name === selected)
+      ? `Active models per ${period}, ${selected}`
+      : `Active models per ${period}, by channel`;
 
   const rawSeries = isDeployments
     ? [{ name: "Deployments", values: data.deployments }]
@@ -42,10 +46,14 @@ export const UsageChart = ({ timeline }: Props) => {
   const colours = isDeployments
     ? [CHART_COLOURS[0]]
     : seriesColours(rawSeries.map((item) => item.name));
-  const series = rawSeries.map((item, index) => ({
+  const allSeries = rawSeries.map((item, index) => ({
     ...item,
     colour: colours[index],
   }));
+  const selectedSeries = isDeployments
+    ? undefined
+    : allSeries.find((item) => item.name === selected);
+  const series = selectedSeries ? [selectedSeries] : allSeries;
   const buckets = data.buckets.map((bucket) => ({
     label: bucket.label,
     longLabel: bucket.long_label,
@@ -84,7 +92,10 @@ export const UsageChart = ({ timeline }: Props) => {
           <SegmentedToggle
             label="Number shown"
             value={metric}
-            onChange={setMetric}
+            onChange={(value) => {
+              setMetric(value);
+              setSelected(null);
+            }}
             options={[
               { value: "deployments", label: "Deployments" },
               { value: "active_models", label: "Active models" },
@@ -108,6 +119,16 @@ export const UsageChart = ({ timeline }: Props) => {
         buckets={buckets}
         series={series}
         unit={unit}
+        legend={
+          isDeployments
+            ? undefined
+            : {
+                items: allSeries,
+                selected: selectedSeries ? selectedSeries.name : null,
+                onSelect: setSelected,
+                resetLabel: "Show all channels",
+              }
+        }
       />
       {/* The chart's numbers for screen readers. */}
       <div className="u-off-screen">

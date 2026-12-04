@@ -136,6 +136,60 @@ describe("DeploymentStats", () => {
     expect(kept.every((s) => s.getAttribute("fill") === "#E95420")).toBe(true);
   });
 
+  test("shows a channel's numbers above the bars while it's hovered", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Active models" })
+    );
+    const totals = () =>
+      [...document.querySelectorAll(".p-stacked-bar-chart__total")].map(
+        (total) => total.textContent
+      );
+    expect(totals()).toEqual(["300", "300", "300"]);
+
+    // A 16/stable segment.
+    fireEvent.mouseEnter(
+      document.querySelectorAll(".p-stacked-bar-chart__segment")[1]
+    );
+    expect(totals()).toEqual(["95", "95", "95"]);
+  });
+
+  test("shows only the channel clicked in the legend", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Active models" })
+    );
+    const legend = screen.getByRole("group", { name: "Show only one series" });
+    await userEvent.click(
+      within(legend).getByRole("button", { name: /16\/stable/ })
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Active models per day, 16/stable" })
+    ).toBeInTheDocument();
+    const segments = document.querySelectorAll(".p-stacked-bar-chart__segment");
+    expect(segments).toHaveLength(3);
+    expect(
+      within(legend).getByRole("button", { name: /16\/stable/ })
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show all channels" })
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Active models per day, by channel",
+      })
+    ).toBeInTheDocument();
+    expect(
+      document.querySelectorAll(".p-stacked-bar-chart__segment")
+    ).toHaveLength(9);
+  });
+
   test("marks incomplete periods only for deployments", async () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);

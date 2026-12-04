@@ -14,14 +14,27 @@ export interface IChartSeries {
   colour: string;
 }
 
+export interface IChartLegend {
+  // Every series, including any the chart is filtered to hide.
+  items: IChartSeries[];
+  // The only series shown, or null to show them all.
+  selected: string | null;
+  onSelect: (name: string | null) => void;
+  // For example "Show all channels".
+  resetLabel: string;
+}
+
 type Props = {
   title: string;
   // What the chart shows, for screen readers.
   description: string;
   buckets: IChartBucket[];
+  // The series to draw.
   series: IChartSeries[];
   unit: string;
   height?: number;
+  // A legend whose items filter the chart when clicked.
+  legend?: IChartLegend;
 };
 
 const MARGIN = { top: 24, right: 8, bottom: 28, left: 44 };
@@ -61,6 +74,7 @@ export const StackedBarChart = ({
   series,
   unit,
   height = 280,
+  legend,
 }: Props) => {
   const [ref, width] = useElementWidth();
   const id = useId();
@@ -97,6 +111,13 @@ export const StackedBarChart = ({
       highlight.series !== name) ||
       (highlight.bucket !== undefined && highlight.bucket !== index));
   const hasPartial = buckets.some((bucket) => bucket.partial);
+  // While a series is highlighted, the number above each bar is that
+  // series' value instead of the bar's total.
+  const highlightedSeries = series.find(
+    (item) => item.name === highlight?.series
+  );
+  const shownValue = (index: number) =>
+    highlightedSeries ? (highlightedSeries.values[index] ?? 0) : totals[index];
   const unitFor = (value: number) =>
     value === 1 ? unit.replace(/s$/, "") : unit;
 
@@ -162,7 +183,11 @@ export const StackedBarChart = ({
                       dimmed(item.name, index) ? " is-dimmed" : ""
                     }`}
                     onMouseEnter={() =>
-                      setHighlight({ series: item.name, bucket: index })
+                      setHighlight(
+                        series.length > 1
+                          ? { series: item.name }
+                          : { bucket: index }
+                      )
                     }
                     x={x}
                     y={top}
@@ -178,7 +203,7 @@ export const StackedBarChart = ({
                   </rect>
                 );
               })}
-              {showTotals && totals[index] > 0 && (
+              {showTotals && shownValue(index) > 0 && (
                 <text
                   className={`p-stacked-bar-chart__total${
                     smallTotals ? " is-small" : ""
@@ -188,7 +213,7 @@ export const StackedBarChart = ({
                   textAnchor="middle"
                   aria-hidden="true"
                 >
-                  {formatCompact(totals[index])}
+                  {formatCompact(shownValue(index))}
                 </text>
               )}
               {showLabel && (
@@ -213,31 +238,61 @@ export const StackedBarChart = ({
           y2={y(0)}
         />
       </svg>
-      {series.length > 1 && (
-        <ul
-          className="p-stacked-bar-chart__legend"
-          aria-hidden="true"
-          onMouseLeave={() => setHighlight(null)}
-        >
-          {series.map((item) => (
-            <li
-              key={item.name}
-              className={`p-stacked-bar-chart__legend-item${
-                highlight?.series !== undefined &&
-                highlight.series !== item.name
-                  ? " is-dimmed"
-                  : ""
-              }`}
-              onMouseEnter={() => setHighlight({ series: item.name })}
+      {legend && legend.items.length > 1 && (
+        <div className="p-stacked-bar-chart__legend">
+          <div
+            className="p-stacked-bar-chart__legend-items"
+            role="group"
+            aria-label="Show only one series"
+            onMouseLeave={() => setHighlight(null)}
+          >
+            {legend.items.map((item) => {
+              const isSelected = legend.selected === item.name;
+              const isDimmed =
+                (legend.selected !== null && !isSelected) ||
+                (highlight?.series !== undefined &&
+                  highlight.series !== item.name);
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  className={`p-stacked-bar-chart__legend-item${
+                    isDimmed ? " is-dimmed" : ""
+                  }`}
+                  aria-pressed={isSelected}
+                  title={
+                    isSelected ? legend.resetLabel : `Show only ${item.name}`
+                  }
+                  onMouseEnter={() => {
+                    if (legend.selected === null) {
+                      setHighlight({ series: item.name });
+                    }
+                  }}
+                  onClick={() => {
+                    setHighlight(null);
+                    legend.onSelect(isSelected ? null : item.name);
+                  }}
+                >
+                  <span
+                    className="p-stacked-bar-chart__swatch"
+                    style={{ backgroundColor: item.colour }}
+                    aria-hidden="true"
+                  />
+                  {item.name}
+                </button>
+              );
+            })}
+          </div>
+          {legend.selected !== null && (
+            <button
+              type="button"
+              className="p-button--base u-no-margin--bottom p-stacked-bar-chart__reset"
+              onClick={() => legend.onSelect(null)}
             >
-              <span
-                className="p-stacked-bar-chart__swatch"
-                style={{ backgroundColor: item.colour }}
-              />
-              {item.name}
-            </li>
-          ))}
-        </ul>
+              <span aria-hidden="true">&larr;</span> {legend.resetLabel}
+            </button>
+          )}
+        </div>
       )}
       {hasPartial && (
         <p className="p-text--small u-text--muted u-no-margin--bottom">
