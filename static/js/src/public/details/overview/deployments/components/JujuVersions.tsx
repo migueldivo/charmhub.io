@@ -44,7 +44,7 @@ export const JujuVersions = ({ juju }: Props) => {
         total={items.reduce((sum, item) => sum + item.active_models, 0)}
         totalLabel="active models"
       />
-      <p className="p-text--small u-text--muted">
+      <p className="p-deployment-stats__note u-text--muted">
         Daily average over the last 30 days.
       </p>
     </section>

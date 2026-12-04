@@ -1,3 +1,20 @@
+// Applies a pragma typography token, for example `text-secondary` or
+// `heading-3`.
+@mixin deployment-stats-type($token) {
+  font-size: var(--typography-#{$token}-font-size);
+  font-weight: var(--typography-#{$token}-font-weight);
+  line-height: var(--typography-#{$token}-line-height);
+}
+
+// Bar rows and axis of the channel chart, as in the approved Charmhub
+// "Where people are using Vault" design.
+$hbar-row-height: 1.25rem;
+$hbar-axis-height: 1.375rem;
+
+// Room for the top 5 channels plus "Other". The donut uses it too, so the
+// two share charts are the same height.
+$share-chart-height: 6 * $hbar-row-height + $spv--small + $hbar-axis-height;
+
 @mixin charmhub-deployment-stats {
   .p-deployment-summary__total {
     font-size: 2rem;
@@ -99,18 +116,23 @@
     margin-top: $spv--x-large;
   }
 
-  // Horizontal bars, sized as in the approved Charmhub "Where people are
-  // using Vault" design: 12px bars in 20px rows, a 12px gap after the labels.
+  .p-deployment-stats__note {
+    @include deployment-stats-type(text-secondary);
+  }
+
+  // Horizontal bars: 12px bars in 20px rows, a 12px gap after the labels.
   .p-hbar-chart {
     --hbar-label-width: 5.5rem;
     --hbar-label-gap: 0.75rem;
     --hbar-value-width: 2rem;
 
+    margin-bottom: $spv--small;
     max-width: 28.5rem;
   }
 
   .p-hbar-chart__plot {
-    padding-bottom: 1.375rem;
+    min-height: $share-chart-height;
+    padding-bottom: $hbar-axis-height;
     position: relative;
   }
 
@@ -123,7 +145,7 @@
 
   .p-hbar-chart__grid {
     border-bottom: 1px solid $color-mid-light;
-    bottom: 1.375rem;
+    bottom: $hbar-axis-height;
     top: 0;
   }
 
@@ -146,7 +168,7 @@
     display: grid;
     gap: var(--hbar-label-gap);
     grid-template-columns: var(--hbar-label-width) 1fr var(--hbar-value-width);
-    height: 1.25rem;
+    height: $hbar-row-height;
     margin: 0;
     padding: 0;
   }
@@ -154,9 +176,9 @@
   .p-hbar-chart__label,
   .p-hbar-chart__value,
   .p-hbar-chart__tick {
+    @include deployment-stats-type(text-tertiary);
+
     color: $color-mid-dark;
-    font-size: 0.75rem;
-    line-height: 1rem;
   }
 
   .p-hbar-chart__label {
@@ -182,7 +204,7 @@
 
   .p-hbar-chart__axis {
     bottom: 0;
-    height: 1.375rem;
+    height: $hbar-axis-height;
   }
 
   // A 6px tick mark above each axis label.
@@ -237,9 +259,9 @@
 
   .p-donut-chart__ring {
     flex-shrink: 0;
-    height: 10rem;
+    height: $share-chart-height;
     position: relative;
-    width: 10rem;
+    width: $share-chart-height;
 
     > svg {
       display: block;
@@ -271,14 +293,17 @@
   }
 
   .p-donut-chart__value {
-    font-size: 1.5rem;
-    font-weight: 550;
-    line-height: 2rem;
+    @include deployment-stats-type(heading-3);
+  }
+
+  .p-donut-chart__label {
+    @include deployment-stats-type(text-secondary);
   }
 
   .p-donut-chart__legend {
+    @include deployment-stats-type(text-secondary);
+
     flex: 1 1 9rem;
-    font-size: 0.875rem;
     list-style: none;
     margin: 0;
     min-width: 0;
@@ -333,16 +358,12 @@
 
   .p-stacked-bar-chart__axis-label {
     fill: $color-mid-dark;
-    font-size: 0.75rem;
+    font-size: var(--typography-text-tertiary-font-size);
   }
 
   .p-stacked-bar-chart__total {
     fill: $color-dark;
-    font-size: 0.75rem;
-
-    &.is-small {
-      font-size: 0.625rem;
-    }
+    font-size: var(--typography-text-tertiary-font-size);
   }
 
   .p-stacked-bar-chart .is-partial .p-stacked-bar-chart__segment {
@@ -365,16 +386,15 @@
 
   // Legend items are buttons that show only their series when clicked.
   .p-stacked-bar-chart__legend-item {
+    @include deployment-stats-type(text-secondary);
+
     align-items: center;
     background: none;
     border: 0;
     color: inherit;
     cursor: pointer;
     display: flex;
-    font-size: 0.875rem;
-    font-weight: 400;
     gap: $sph--x-small;
-    line-height: 1.5rem;
     margin: 0;
     min-height: 0;
     padding: 0;
@@ -387,15 +407,15 @@
 
     &[aria-pressed="true"] {
       background: none;
-      font-weight: 550;
+      font-weight: var(--typography-text-secondary-bold-font-weight);
     }
   }
 
   // Goes back to every series after one was picked in the legend.
   .p-stacked-bar-chart__reset {
+    @include deployment-stats-type(text-secondary);
+
     color: $color-link;
-    font-size: 0.875rem;
-    line-height: 1.5rem;
     padding: 0;
 
     &:hover {

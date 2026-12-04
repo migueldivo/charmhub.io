@@ -66,7 +66,7 @@ export const DonutChart = ({ items, total, totalLabel }: Props) => {
           <span className="p-donut-chart__value">
             {highlighted ? formatShare(highlighted.share) : formatNumber(total)}
           </span>
-          <span className="p-text--small u-text--muted">
+          <span className="p-donut-chart__label u-text--muted">
             {highlighted ? highlighted.name : totalLabel}
           </span>
         </div>

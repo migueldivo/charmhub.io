@@ -41,8 +41,15 @@ const MARGIN = { top: 24, right: 8, bottom: 28, left: 44 };
 const DEFAULT_WIDTH = 640;
 const MAX_BAR_WIDTH = 32;
 const SEGMENT_GAP = 2;
-const TOTAL_FONT = 12;
-const TOTAL_FONT_SMALL = 10;
+// Totals use the pragma tertiary text size.
+const TOTAL_FONT_REM = 0.75;
+
+// Roughly how wide a total is, in em, to tell whether it fits above a bar.
+const textWidthEm = (text: string) =>
+  [...text].reduce((sum, char) => sum + (/[.,]/.test(char) ? 0.25 : 0.56), 0);
+
+const rootFontSize = () =>
+  parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 type Highlight = { series?: string; bucket?: number } | null;
 
@@ -94,16 +101,12 @@ export const StackedBarChart = ({
     MARGIN.top + innerHeight - (value / max) * innerHeight;
   // Skip labels when bars are too narrow for them, so they don't overlap.
   const labelEvery = band > 0 ? Math.max(1, Math.ceil(48 / band)) : 1;
-  // Totals above the bars, smaller when the bars are close together, and
-  // hidden when even the small size would overlap.
-  const longestTotal = Math.max(
-    ...totals.map((total) => formatCompact(total).length),
-    1
+  // Totals above the bars, hidden when they would overlap.
+  const widestTotal = Math.max(
+    ...totals.map((total) => textWidthEm(formatCompact(total))),
+    0
   );
-  const fitsTotals = (fontSize: number) =>
-    longestTotal * fontSize * 0.55 + 2 <= band;
-  const showTotals = fitsTotals(TOTAL_FONT_SMALL);
-  const smallTotals = !fitsTotals(TOTAL_FONT);
+  const showTotals = widestTotal * TOTAL_FONT_REM * rootFontSize() + 2 <= band;
   const dimmed = (name: string | null, index: number) =>
     highlight !== null &&
     ((name !== null &&
@@ -206,8 +209,8 @@ export const StackedBarChart = ({
               {showTotals && shownValue(index) > 0 && (
                 <text
                   className={`p-stacked-bar-chart__total${
-                    smallTotals ? " is-small" : ""
-                  }${dimmed(null, index) ? " is-dimmed" : ""}`}
+                    dimmed(null, index) ? " is-dimmed" : ""
+                  }`}
                   x={centre}
                   y={y(totals[index]) - 6}
                   textAnchor="middle"
@@ -295,7 +298,7 @@ export const StackedBarChart = ({
         </div>
       )}
       {hasPartial && (
-        <p className="p-text--small u-text--muted u-no-margin--bottom">
+        <p className="p-deployment-stats__note u-text--muted u-no-margin--bottom">
           Lighter bars cover a period that isn&rsquo;t complete.
         </p>
       )}
