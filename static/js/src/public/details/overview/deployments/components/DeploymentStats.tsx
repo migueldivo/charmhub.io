@@ -172,12 +172,12 @@ export const DeploymentStats = ({ charm }: Props) => {
 
       <div className="row p-deployment-stats__shares">
         {data.breakdown && data.breakdown.length > 0 && (
-          <div className="col-3 col-medium-3 col-small-4">
+          <div className="p-deployment-stats__share-cell">
             <ChannelBreakdown breakdown={data.breakdown} />
           </div>
         )}
         {data.juju_versions && (
-          <div className="col-3 col-medium-3 col-small-4">
+          <div className="p-deployment-stats__share-cell">
             <JujuVersions juju={data.juju_versions} />
           </div>
         )}

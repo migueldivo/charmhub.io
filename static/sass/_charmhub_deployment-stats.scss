@@ -81,6 +81,20 @@
     gap: $sph--small;
   }
 
+  // Two equal halves. The description column nests 9 columns on large
+  // screens, which can't be split evenly with col-* classes.
+  .p-deployment-stats .row.p-deployment-stats__shares {
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: $threshold-4-6-col) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > .p-deployment-stats__share-cell {
+      grid-column: auto;
+    }
+  }
+
   .p-deployment-stats__share {
     margin-top: $spv--x-large;
   }
