@@ -1,10 +1,12 @@
 import {
+  CHART_COLOURS,
   OTHER_COLOUR,
   formatChange,
   formatCompact,
   formatShare,
   niceTicks,
   seriesColours,
+  withOther,
 } from "../format";
 
 describe("formatCompact", () => {
@@ -50,7 +52,43 @@ describe("niceTicks", () => {
   });
 });
 
+describe("withOther", () => {
+  const item = (name: string, active_models: number, share: number) => ({
+    name,
+    active_models,
+    share,
+  });
+
+  test("groups the smallest items into Other", () => {
+    const items = [
+      item("a", 50, 0.5),
+      item("b", 30, 0.3),
+      item("c", 15, 0.15),
+      item("d", 5, 0.05),
+    ];
+
+    expect(withOther(items, 3, "Other", item)).toEqual([
+      item("a", 50, 0.5),
+      item("b", 30, 0.3),
+      item("Other", 20, 0.2),
+    ]);
+  });
+
+  test("keeps every item when they fit", () => {
+    const items = [item("a", 1, 1)];
+    expect(withOther(items, 3, "Other", item)).toBe(items);
+  });
+});
+
 describe("seriesColours", () => {
+  test("uses the seat order for the number of series", () => {
+    expect(seriesColours(["a", "b", "c"])).toEqual([
+      CHART_COLOURS[0],
+      CHART_COLOURS[2],
+      CHART_COLOURS[1],
+    ]);
+  });
+
   test("gives grouped series a neutral colour", () => {
     const colours = seriesColours(["14/stable", "16/stable", "Other channels"]);
     expect(colours[0]).not.toBe(colours[1]);

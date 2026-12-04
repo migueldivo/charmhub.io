@@ -1,18 +1,37 @@
+import { CHART_COLOURS, formatShare, withOther } from "../format";
 import { DEFINITIONS } from "../definitions";
-import { formatNumber, formatShare } from "../format";
 import type { IJujuVersions } from "../types";
+import ChartComparison from "./ChartComparison";
+import DonutChart from "./DonutChart";
+import HorizontalBarChart from "./HorizontalBarChart";
 import { HeadingWithInfo } from "./InfoTooltip";
 
 type Props = {
   juju: IJujuVersions;
+  activeModels: number;
 };
 
+// Up to 6 series, as the data viz guidelines recommend.
+const MAX_ITEMS = 6;
+
 // Where the charm's users run it: the share of active models per Juju version.
-export const JujuVersions = ({ juju }: Props) => {
-  const widest = Math.max(...juju.versions.map((version) => version.share));
+export const JujuVersions = ({ juju, activeModels }: Props) => {
+  const versions = juju.versions.map((version) => ({
+    name: `Juju ${version.version}`,
+    active_models: version.active_models,
+    share: version.share,
+  }));
+  // Bars list every version, newest first. The donut orders them by share
+  // and groups the smallest.
+  const bySize = withOther(
+    [...versions].sort((a, b) => b.active_models - a.active_models),
+    MAX_ITEMS,
+    "Other versions",
+    (name, active_models, share) => ({ name, active_models, share })
+  );
 
   return (
-    <>
+    <section className="p-deployment-stats__share">
       <HeadingWithInfo
         level={3}
         info={{
@@ -26,43 +45,26 @@ export const JujuVersions = ({ juju }: Props) => {
         Most users run this charm on <strong>Juju {juju.most_used}</strong>,
         with {formatShare(juju.most_used_share)} of active models.
       </p>
-      <table className="p-deployment-stats__table p-juju-versions">
-        <thead>
-          <tr>
-            <th scope="col">Juju</th>
-            <th scope="col">Share</th>
-            <th scope="col" className="u-align--right">
-              Active models
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {juju.versions.map((version) => (
-            <tr key={version.version}>
-              <th scope="row">{version.version}</th>
-              <td>
-                <div className="p-juju-versions__share">
-                  <span
-                    className="p-juju-versions__bar"
-                    style={{
-                      width: `${(version.share / (widest || 1)) * 60}%`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  {formatShare(version.share)}
-                </div>
-              </td>
-              <td className="u-align--right">
-                {formatNumber(version.active_models)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ChartComparison
+        bars={
+          <HorizontalBarChart
+            items={versions}
+            colour={CHART_COLOURS[0]}
+            comparedWith="the most used version"
+          />
+        }
+        donut={
+          <DonutChart
+            items={bySize}
+            total={activeModels}
+            totalLabel="active models"
+          />
+        }
+      />
       <p className="p-text--small u-text--muted">
         Daily average over the last 7 days.
       </p>
-    </>
+    </section>
   );
 };
 

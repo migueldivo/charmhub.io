@@ -95,9 +95,13 @@ describe("DeploymentStats", () => {
     expect(
       screen.getByRole("heading", { name: "Active models by channel" })
     ).toBeInTheDocument();
+    const section = screen
+      .getByRole("heading", { name: "Active models by channel" })
+      .closest("section") as HTMLElement;
     expect(
-      screen.getByRole("row", { name: "14/stable 204 48%" })
+      within(section).getByText(": 48% of active models")
     ).toBeInTheDocument();
+    expect(within(section).getAllByText("14/stable")).toHaveLength(2);
   });
 
   test("marks incomplete periods only for deployments", async () => {
@@ -135,9 +139,12 @@ describe("DeploymentStats", () => {
     expect(
       await screen.findByText(/Most users run this charm on/)
     ).toHaveTextContent("Juju 3.6, with 69% of active models");
-    expect(
-      screen.getByRole("row", { name: "3.6 69% 293" })
-    ).toBeInTheDocument();
+    const section = screen
+      .getByRole("heading", { name: "Juju versions in use" })
+      .closest("section") as HTMLElement;
+    // The summary, the bar label and the donut legend.
+    expect(within(section).getAllByText("Juju 3.6")).toHaveLength(3);
+    expect(within(section).getByText("69%")).toBeInTheDocument();
     expect(screen.queryByText(/supported/i)).not.toBeInTheDocument();
   });
 

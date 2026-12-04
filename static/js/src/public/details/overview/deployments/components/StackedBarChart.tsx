@@ -27,6 +27,7 @@ type Props = {
 const MARGIN = { top: 24, right: 8, bottom: 28, left: 44 };
 const DEFAULT_WIDTH = 640;
 const MAX_BAR_WIDTH = 32;
+const SEGMENT_GAP = 2;
 
 const useElementWidth = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -125,8 +126,11 @@ export const StackedBarChart = ({
                 if (!value) {
                   return null;
                 }
+                // A gap between stacked segments, as the data viz
+                // guidelines ask, so colour isn't the only separator.
+                const gap = stacked > 0 ? SEGMENT_GAP : 0;
                 const top = y(stacked + value);
-                const bottom = y(stacked);
+                const bottom = y(stacked) - gap;
                 stacked += value;
                 return (
                   <rect

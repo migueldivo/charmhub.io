@@ -166,18 +166,18 @@ export const DeploymentStats = ({ charm }: Props) => {
 
       {data.timeline && <UsageChart timeline={data.timeline} />}
 
-      <div className="row p-deployment-stats__details">
-        {data.breakdown && data.breakdown.length > 0 && (
-          <div className="col-5 col-medium-6">
-            <ChannelBreakdown breakdown={data.breakdown} />
-          </div>
-        )}
-        {data.juju_versions && (
-          <div className="col-4 col-medium-6">
-            <JujuVersions juju={data.juju_versions} />
-          </div>
-        )}
-      </div>
+      {data.breakdown && data.breakdown.length > 0 && (
+        <ChannelBreakdown
+          breakdown={data.breakdown}
+          activeModels={summary.active_models}
+        />
+      )}
+      {data.juju_versions && (
+        <JujuVersions
+          juju={data.juju_versions}
+          activeModels={summary.active_models}
+        />
+      )}
     </>
   );
 };
