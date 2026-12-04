@@ -84,6 +84,11 @@ class TestBuildResult(TestCase):
         self.assertIsNone(result["lead"])
         self.assertEqual(result["charm_b_version"]["label"], "1/stable 310")
         self.assertEqual(result["date"]["label"], "Tested")
+        self.assertEqual(
+            result["description"],
+            "Grafana and Prometheus integrated, settled to active/idle, and "
+            "passed the interface checks.",
+        )
 
     def test_known_charm_issue_links_the_issue(self):
         result = mock.build_result(CHARM_A, CERTIFICATES, LEGO, True)
@@ -192,6 +197,45 @@ class TestBuildResponse(TestCase):
         self.assertIn("Kubernetes · same model", prometheus["environment"])
         lego = response["results"]["certificates|tls-certificates|lego"]
         self.assertIn("Kubernetes and OpenStack", lego["environment"])
+
+
+class TestScheduledAndRunningTests(TestCase):
+    CATALOGUE = dict(PROMETHEUS, name="catalogue-k8s", display_name="Catalogue")
+    CATALOGUE_RELATION = dict(METRICS, key="catalogue")
+    PARCA = dict(PROMETHEUS, name="parca-k8s", display_name="Parca")
+    PROFILING = dict(METRICS, key="profiling-endpoint")
+
+    def test_pending_without_a_pass_shows_the_latest_version(self):
+        result = mock.build_result(
+            CHARM_A, self.CATALOGUE_RELATION, self.CATALOGUE, True
+        )
+        self.assertEqual(result["status"], "pending")
+        self.assertEqual(result["charm_b_version"]["revision"], 310)
+        self.assertIn("latest in Catalogue's default channel", result["description"])
+
+    def test_in_progress_after_a_pass_shows_the_last_passing_version(self):
+        result = mock.build_result(CHARM_A, self.PROFILING, self.PARCA, True)
+        self.assertEqual(result["status"], "in_progress")
+        self.assertLess(result["charm_b_version"]["revision"], 310)
+        self.assertIn("latest one that passed", result["description"])
+
+    def test_popover_only_has_title_description_and_link(self):
+        response = mock.build_response(
+            CHARM_A,
+            ["kubernetes"],
+            [
+                (self.CATALOGUE_RELATION, self.CATALOGUE),
+                (self.PROFILING, self.PARCA),
+            ],
+            True,
+        )
+        for result in response["results"].values():
+            self.assertEqual(result["versions"], [])
+            self.assertIsNone(result["environment"])
+            self.assertIsNone(result["date"])
+            self.assertIsNone(result["newer_run"])
+            self.assertIsNone(result["issue"])
+            self.assertTrue(result["test_observer_url"])
 
 
 class TestUnavailableResults(TestCase):

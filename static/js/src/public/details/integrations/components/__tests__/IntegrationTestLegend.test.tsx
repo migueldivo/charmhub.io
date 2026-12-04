@@ -44,6 +44,16 @@ describe("IntegrationTestLegend", () => {
     });
   });
 
+  test("links to how Charmhub gets the results", () => {
+    render(<IntegrationTestLegend />);
+    expect(
+      screen.getByRole("link", {
+        name: /Learn how Charmhub gets these results/,
+        hidden: true,
+      })
+    ).toBeInTheDocument();
+  });
+
   test("opens on hover", () => {
     const { container } = render(<IntegrationTestLegend />);
     expect(isOpen()).toBe(false);

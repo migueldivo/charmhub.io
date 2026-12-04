@@ -25,22 +25,28 @@ STATUSES = {
         "lead": None,
         "label": "Passed",
         "appearance": "positive",
-        "description": "The integration tests passed for the versions shown.",
+        "description": (
+            "{charm_a} and {charm_b} integrated, settled to active/idle, and "
+            "passed the interface checks."
+        ),
         "date_label": "Tested",
     },
     "pending": {
         "lead": None,
         "label": "Pending",
         "appearance": "information",
-        "description": "These versions are scheduled to be tested together.",
-        "date_label": "Scheduled",
+        "description": "A test with {charm_b} is scheduled. {version_note}",
+        "date_label": None,
     },
     "in_progress": {
         "lead": None,
         "label": "In progress",
         "appearance": "information",
-        "description": "These versions are being tested together now.",
-        "date_label": "Started",
+        "description": (
+            "{charm_b} is being tested with this version of {charm_a} now. "
+            "{version_note}"
+        ),
+        "date_label": None,
     },
     "not_tested": {
         "lead": None,
@@ -89,7 +95,9 @@ SCENARIOS = [
     "passed",
     "passed_with_newer_failure",
     "pending",
+    "pending_after_pass",
     "in_progress",
+    "in_progress_after_pass",
     "no_execution",
     "skipped",
     "awaiting_review",
@@ -97,6 +105,16 @@ SCENARIOS = [
     "known_charm_issue",
     "unavailable",
 ]
+
+# A scheduled or running test doesn't say which version of charm B will be
+# tested: it's chosen when the run starts. Until then, the Version column shows
+# the last version that passed with charm A, or charm B's latest version.
+PENDING_SCENARIOS = {
+    "pending": ("pending", False),
+    "pending_after_pass": ("pending", True),
+    "in_progress": ("in_progress", False),
+    "in_progress_after_pass": ("in_progress", True),
+}
 
 # On the default channel, pin one scenario to a specific partner so every
 # state is visible near the top of the grafana-k8s Integrations tab.
@@ -106,8 +124,10 @@ SHOWCASE = {
     ("metrics-endpoint", "grafana-agent-k8s"): "passed_with_newer_failure",
     ("metrics-endpoint", "opentelemetry-collector-k8s"): "awaiting_review",
     ("metrics-endpoint", "opentelemetry-collector"): "no_execution",
-    ("profiling-endpoint", "parca-k8s"): "in_progress",
+    ("profiling-endpoint", "parca-k8s"): "in_progress_after_pass",
     ("catalogue", "catalogue-k8s"): "pending",
+    ("charm-tracing", "tempo-coordinator-k8s"): "pending_after_pass",
+    ("charm-tracing", "opentelemetry-collector-k8s"): "in_progress",
     ("certificates", "self-signed-certificates"): "passed",
     ("certificates", "lego"): "known_charm_issue",
     ("certificates", "vault-k8s"): "ended_prematurely",
@@ -152,7 +172,11 @@ def pick_scenario(endpoint, partner, revision, is_default_channel):
     if is_default_channel and (endpoint, partner) in SHOWCASE:
         return SHOWCASE[(endpoint, partner)]
     seed = _stable_number(endpoint, partner, revision)
-    return WEIGHTED_SCENARIOS[seed % len(WEIGHTED_SCENARIOS)]
+    scenario = WEIGHTED_SCENARIOS[seed % len(WEIGHTED_SCENARIOS)]
+    # Half of scheduled and running tests follow an earlier pass.
+    if scenario in ("pending", "in_progress") and (seed >> 8) % 2:
+        scenario += "_after_pass"
+    return scenario
 
 
 def result_key(endpoint, interface, partner):
@@ -269,6 +293,7 @@ def build_result(charm_a, relation, partner, is_default_channel):
         partner["channel"], max(1, (partner["revision"] or 1) - 1 - seed % 4)
     )
     partner_name = partner["display_name"]
+    names = {"charm_a": charm_a["display_name"], "charm_b": partner_name}
 
     plan = test_plan_name(
         charm_a["name"], relation, partner["name"], partner_endpoint
@@ -289,10 +314,10 @@ def build_result(charm_a, relation, partner, is_default_channel):
     }
 
     if scenario == "passed":
-        result.update(_status("tested"))
+        result.update(_status("tested", **names))
         tested_on = _days_ago(seed, 1, 12)
     elif scenario == "passed_with_newer_failure":
-        result.update(_status("tested"))
+        result.update(_status("tested", **names))
         result["charm_b_version"] = older
         tested_on = _days_ago(seed, 10, 20)
         newer_on = _days_ago(seed, 1, 6)
@@ -306,12 +331,22 @@ def build_result(charm_a, relation, partner, is_default_channel):
                 f"review."
             ),
         }
-    elif scenario == "pending":
-        result.update(_status("pending"))
-        tested_on = REFERENCE_DATE
-    elif scenario == "in_progress":
-        result.update(_status("in_progress"))
-        tested_on = REFERENCE_DATE
+    elif scenario in PENDING_SCENARIOS:
+        status, has_passed = PENDING_SCENARIOS[scenario]
+        if has_passed:
+            result["charm_b_version"] = older
+            version_note = (
+                "The version shown is the latest one that passed with this "
+                f"version of {names['charm_a']}."
+            )
+        else:
+            version_note = (
+                f"No version of {partner_name} has passed with this version "
+                f"of {names['charm_a']} yet, so the version shown is the "
+                f"latest in {partner_name}'s default channel."
+            )
+        result.update(_status(status, version_note=version_note, **names))
+        tested_on = None
     elif scenario == "no_execution":
         result.update(_status("not_tested"))
         result["test_observer_url"] = None
@@ -336,7 +371,7 @@ def build_result(charm_a, relation, partner, is_default_channel):
                 ),
             }
 
-    if tested_on:
+    if tested_on and result["date_label"]:
         result["date"] = {
             "label": result["date_label"],
             "value": _format_date(tested_on),
@@ -369,6 +404,13 @@ def build_response(charm_a, charm_a_platforms, rows, is_default_channel):
                 "version": result["charm_b_version"]["label"],
             },
         ]
+        # A scheduled or running test only shows its title, description and
+        # link: the versions it will test aren't known yet.
+        if result["status"] in ("pending", "in_progress"):
+            result["versions"] = []
+            result["environment"] = None
+            results[key] = result
+            continue
         # There's no tested environment to describe until the pairing has
         # been tested.
         result["environment"] = (

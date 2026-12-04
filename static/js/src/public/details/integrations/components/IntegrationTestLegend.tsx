@@ -2,7 +2,10 @@ import React from "react";
 import { Chip } from "@canonical/react-components";
 import Popover from "@canonical/react-ds-global/dist/esm/lib/component/Popover/Popover.js";
 
-import { INTEGRATION_TEST_STATUSES } from "../integrationTestStatuses";
+import {
+  INTEGRATION_TEST_DOCS_URL,
+  INTEGRATION_TEST_STATUSES,
+} from "../integrationTestStatuses";
 import { useHoverPopover } from "../useHoverPopover";
 
 /**
@@ -38,10 +41,10 @@ export const IntegrationTestLegend = () => {
           <div className="p-integration-test__popover p-integration-test-legend__popover">
             <p className="p-integration-test__title">Integration test</p>
             <p>
-              The result of Solutions QA&apos;s automated integration tests for
-              the selected version of this charm and the version of the partner
-              charm. A result applies only to the versions and environment that
-              were tested.
+              The result of Solutions QA&apos;s automated integration tests,
+              which check that the two charms integrate, settle to active/idle,
+              and pass interface-specific checks. A result applies only to the
+              versions and environment that were tested.
             </p>
             <dl className="p-integration-test-legend__statuses">
               {INTEGRATION_TEST_STATUSES.map(
@@ -65,6 +68,14 @@ export const IntegrationTestLegend = () => {
                 )
               )}
             </dl>
+            <a
+              className="p-integration-test__link"
+              href={INTEGRATION_TEST_DOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Learn how Charmhub gets these results
+            </a>
           </div>
         </Popover>
       </span>

@@ -136,6 +136,31 @@ describe("IntegrationTestDisplay", () => {
     expect(screen.queryByText("Environment")).not.toBeInTheDocument();
   });
 
+  test("shows only the description and link for a scheduled test", () => {
+    const { container } = renderDisplay({
+      status: "pending",
+      label: "Pending",
+      appearance: "information",
+      description: "A test with LEGO is scheduled.",
+      versions: [],
+      environment: null,
+      date: null,
+      issue: null,
+    });
+    expect(
+      screen.getByText("A test with LEGO is scheduled.")
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(".p-integration-test__details")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: /View results in Test Observer/,
+        hidden: true,
+      })
+    ).toBeInTheDocument();
+  });
+
   test("opens on hover and closes when the pointer leaves", () => {
     const { container } = renderDisplay();
     const wrapper = container.querySelector(".p-integration-test")!;

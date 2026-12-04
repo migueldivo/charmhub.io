@@ -346,10 +346,16 @@ html {
   .ds.popover > .content {
     font-variant-caps: normal;
     font-variant-numeric: normal;
+    font-weight: 400;
     letter-spacing: normal;
     white-space: normal;
     width: 28rem;
   }
+}
+
+.p-integration-test-legend__popover .p-integration-test__link {
+  display: inline-block;
+  margin-top: 1rem;
 }
 
 .p-integration-test-legend__nowrap {
