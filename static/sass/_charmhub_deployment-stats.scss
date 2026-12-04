@@ -240,6 +240,12 @@
     height: 10rem;
     position: relative;
     width: 10rem;
+
+    > svg {
+      display: block;
+      height: 100%;
+      width: 100%;
+    }
   }
 
   .p-donut-chart__total {
@@ -257,6 +263,11 @@
       margin: 0;
       padding: 0;
     }
+  }
+
+  // Beats the details body's `* { text-align: left }`.
+  .p-donut-chart .p-donut-chart__ring .p-donut-chart__total > * {
+    text-align: center;
   }
 
   .p-donut-chart__value {
