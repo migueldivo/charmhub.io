@@ -42,6 +42,19 @@ describe("DeploymentStats", () => {
     );
   });
 
+  test("links to how the data is sourced", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    expect(
+      await screen.findByRole("link", { name: "Learn how we source this data" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Updated daily. Data up to 26 Nov 2026./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/From Charmhub/)).not.toBeInTheDocument();
+  });
+
   test("shows the totals and how they changed", async () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);
@@ -245,7 +258,7 @@ describe("DeploymentStats", () => {
       await screen.findByText("Not enough history yet")
     ).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Up|^Down/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(Up|Down) \d+%/)).not.toBeInTheDocument();
   });
 
   test("never shows 0 when the stats can't be loaded", async () => {

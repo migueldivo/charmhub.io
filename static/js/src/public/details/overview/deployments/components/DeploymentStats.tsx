@@ -66,6 +66,9 @@ const ChangeLabel = ({ change }: { change: string }) => {
   );
 };
 
+// Placeholder until there's a page explaining where the numbers come from.
+const DATA_SOURCE_URL = "#";
+
 const Heading = () => (
   <h2 className="p-heading--4" id="deployment-stats-heading">
     Deployment stats
@@ -117,7 +120,8 @@ export const DeploymentStats = ({ charm }: Props) => {
     <>
       <Heading />
       <p className="u-text--muted">
-        From Charmhub, updated daily. Data up to {data.as_of_label}.
+        Updated daily. Data up to {data.as_of_label}.{" "}
+        <a href={DATA_SOURCE_URL}>Learn how we source this data</a>
       </p>
 
       {data.status === "new" && (
