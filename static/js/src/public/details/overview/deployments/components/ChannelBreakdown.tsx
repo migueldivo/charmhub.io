@@ -32,7 +32,7 @@ export const ChannelBreakdown = ({ breakdown }: Props) => {
       </HeadingWithInfo>
       <HorizontalBarChart items={items} colour={CHART_COLOURS[0]} />
       <p className="p-text--small u-text--muted">
-        Daily average over the last 7 days.
+        Daily average over the last 30 days.
       </p>
     </section>
   );

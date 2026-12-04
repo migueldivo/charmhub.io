@@ -174,10 +174,7 @@ export const DeploymentStats = ({ charm }: Props) => {
         )}
         {data.juju_versions && (
           <div className="col-3 col-medium-3 col-small-4">
-            <JujuVersions
-              juju={data.juju_versions}
-              activeModels={summary.active_models}
-            />
+            <JujuVersions juju={data.juju_versions} />
           </div>
         )}
       </div>

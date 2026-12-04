@@ -1,4 +1,4 @@
-import { formatShare, withOther } from "../format";
+import { withOther } from "../format";
 import { DEFINITIONS } from "../definitions";
 import type { IJujuVersions } from "../types";
 import DonutChart from "./DonutChart";
@@ -6,14 +6,13 @@ import { HeadingWithInfo } from "./InfoTooltip";
 
 type Props = {
   juju: IJujuVersions;
-  activeModels: number;
 };
 
 // Up to 6 series, as the data viz guidelines recommend.
 const MAX_ITEMS = 6;
 
 // Where the charm's users run it: the share of active models per Juju version.
-export const JujuVersions = ({ juju, activeModels }: Props) => {
+export const JujuVersions = ({ juju }: Props) => {
   // Ordered by share, with the smallest grouped so the donut has up to 6
   // segments.
   const items = withOther(
@@ -40,17 +39,13 @@ export const JujuVersions = ({ juju, activeModels }: Props) => {
       >
         Juju versions in use
       </HeadingWithInfo>
-      <p>
-        Most users run this charm on <strong>Juju {juju.most_used}</strong>,
-        with {formatShare(juju.most_used_share)} of active models.
-      </p>
       <DonutChart
         items={items}
-        total={activeModels}
+        total={items.reduce((sum, item) => sum + item.active_models, 0)}
         totalLabel="active models"
       />
       <p className="p-text--small u-text--muted">
-        Daily average over the last 7 days.
+        Daily average over the last 30 days.
       </p>
     </section>
   );

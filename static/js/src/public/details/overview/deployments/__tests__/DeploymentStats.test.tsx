@@ -222,15 +222,18 @@ describe("DeploymentStats", () => {
     mockFetch(okStats);
     renderWithClient(<DeploymentStats charm="postgresql" />);
 
+    const section = (
+      await screen.findByRole("heading", { name: "Juju versions in use" })
+    ).closest("section") as HTMLElement;
     expect(
-      await screen.findByText(/Most users run this charm on/)
-    ).toHaveTextContent("Juju 3.6, with 69% of active models");
-    const section = screen
-      .getByRole("heading", { name: "Juju versions in use" })
-      .closest("section") as HTMLElement;
-    // The summary and the donut legend.
-    expect(within(section).getAllByText("Juju 3.6")).toHaveLength(2);
-    expect(within(section).getByText("69%")).toBeInTheDocument();
+      within(section).getByText("Juju 3.6").closest("li")
+    ).toHaveTextContent("Juju 3.669%");
+    // The donut's total is the 30-day averages added up: 293 + 11.
+    expect(within(section).getByText("304")).toBeInTheDocument();
+    expect(
+      within(section).getByText("Daily average over the last 30 days.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Most users run/)).not.toBeInTheDocument();
     expect(screen.queryByText(/supported/i)).not.toBeInTheDocument();
   });
 

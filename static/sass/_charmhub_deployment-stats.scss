@@ -211,9 +211,19 @@
     opacity: 0.25;
   }
 
+  // The legend sits to the right of the ring, and wraps below it when
+  // there isn't room.
+  .p-donut-chart {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spv--large $sph--large;
+    margin-bottom: $spv--small;
+  }
+
   .p-donut-chart__ring {
+    flex-shrink: 0;
     height: 10rem;
-    margin-bottom: $spv--large;
     position: relative;
     width: 10rem;
   }
@@ -242,9 +252,11 @@
   }
 
   .p-donut-chart__legend {
+    flex: 1 1 9rem;
     font-size: 0.875rem;
     list-style: none;
     margin: 0;
+    min-width: 0;
     padding: 0;
   }
 

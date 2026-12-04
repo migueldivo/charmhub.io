@@ -39,6 +39,9 @@ RISKS = ["stable", "candidate", "beta", "edge"]
 RISK_WEIGHTS = {"stable": 1.0, "candidate": 0.04, "beta": 0.025, "edge": 0.03}
 BRANCH_WEIGHT = 0.005
 
+# The channel and Juju version shares are daily averages over this many days.
+SHARE_DAYS = 30
+
 # Channels below this share of active models are grouped as "Other channels"
 # in the chart, so the legend stays readable. The breakdown table lists them
 # all.
@@ -393,7 +396,8 @@ def _group_channels(channel_series):
     "Other channels", so the chart legend stays readable.
     """
     recent = {
-        name: _mean(values[-7:]) for name, values in channel_series.items()
+        name: _mean(values[-SHARE_DAYS:])
+        for name, values in channel_series.items()
     }
     total = sum(recent.values()) or 1
     ordered = sorted(channel_series, key=lambda name: (-recent[name], name))
@@ -452,9 +456,12 @@ def _timeline(days, downloads, channel_series, buckets):
 
 
 def _breakdown(channel_series):
-    """Every channel with active models, from most to fewest."""
+    """
+    Every channel with active models, as a daily average over the last
+    SHARE_DAYS days, from most to fewest.
+    """
     recent = {
-        channel: round(_mean(values[-7:]))
+        channel: round(_mean(values[-SHARE_DAYS:]))
         for channel, values in channel_series.items()
     }
     total = sum(recent.values()) or 1
@@ -473,7 +480,9 @@ def _breakdown(channel_series):
 
 def _juju_versions(juju_metric):
     series = juju_metric["series"] if juju_metric["status"] == "OK" else []
-    recent = {s["name"]: round(_mean(s["values"][-7:])) for s in series}
+    recent = {
+        s["name"]: round(_mean(s["values"][-SHARE_DAYS:])) for s in series
+    }
     total = sum(recent.values())
     if not total:
         return None
@@ -520,7 +529,7 @@ def build_response(name, channels, state=None):
         first = AS_OF - timedelta(days=11)
 
     start = (AS_OF - timedelta(days=HISTORY_DAYS - 1)).isoformat()
-    week_ago = (AS_OF - timedelta(days=6)).isoformat()
+    shares_start = (AS_OF - timedelta(days=SHARE_DAYS - 1)).isoformat()
     end = AS_OF.isoformat()
     response = fetch_metrics(
         name,
@@ -534,7 +543,7 @@ def build_response(name, channels, state=None):
             },
             {
                 "metric_name": "installed_base_by_juju_version",
-                "start": week_ago,
+                "start": shares_start,
                 "end": end,
             },
         ],

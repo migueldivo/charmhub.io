@@ -145,6 +145,27 @@ class TestBuildResponse(TestCase):
         listed = [channel["name"] for channel in self.response["breakdown"]]
         self.assertIn("16/edge", listed)
 
+    def test_shares_are_averaged_over_30_days(self):
+        start = mock.AS_OF - timedelta(days=mock.SHARE_DAYS - 1)
+        daily = mock.fetch_metrics(
+            "postgresql",
+            POSTGRESQL_CHANNELS,
+            [
+                {
+                    "metric_name": "installed_base_by_channel",
+                    "start": start.isoformat(),
+                    "end": mock.AS_OF.isoformat(),
+                }
+            ],
+        )["metrics"][0]["series"]
+        stable = next(s for s in daily if s["name"] == "14/stable")
+        breakdown = {c["name"]: c for c in self.response["breakdown"]}
+        self.assertEqual(mock.SHARE_DAYS, 30)
+        self.assertEqual(
+            breakdown["14/stable"]["active_models"],
+            round(sum(stable["values"]) / mock.SHARE_DAYS),
+        )
+
     def test_breakdown_is_by_channel(self):
         breakdown = self.response["breakdown"]
         self.assertEqual(set(breakdown[0]), {"name", "active_models", "share"})

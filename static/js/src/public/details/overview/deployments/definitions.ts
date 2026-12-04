@@ -10,5 +10,5 @@ export const DEFINITIONS = {
     "day. Shown as a daily average.",
   jujuVersions:
     "The Juju versions that the active models running this charm use, " +
-    "averaged over the last 7 days.",
+    "averaged over the last 30 days.",
 };
