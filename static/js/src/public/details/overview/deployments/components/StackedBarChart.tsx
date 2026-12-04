@@ -289,7 +289,7 @@ export const StackedBarChart = ({
               className="p-button--base u-no-margin--bottom p-stacked-bar-chart__reset"
               onClick={() => legend.onSelect(null)}
             >
-              <span aria-hidden="true">&larr;</span> {legend.resetLabel}
+              {legend.resetLabel}
             </button>
           )}
         </div>
