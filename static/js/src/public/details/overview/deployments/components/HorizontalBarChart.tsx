@@ -24,7 +24,6 @@ export const HorizontalBarChart = ({ items, colour }: Props) => {
 
   return (
     <div className="p-hbar-chart">
-      <p className="p-text--small u-text--muted">Share of all active models</p>
       <div className="p-hbar-chart__plot">
         <div className="p-hbar-chart__grid" aria-hidden="true">
           {TICKS.map((tick) => (

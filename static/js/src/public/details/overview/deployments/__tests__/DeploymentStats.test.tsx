@@ -114,6 +114,15 @@ describe("DeploymentStats", () => {
     expect(
       within(section).getByText("14/stable").closest("li")
     ).toHaveTextContent("14/stable48%");
+    // The note sits under the bars rather than above them.
+    const notes = within(section).getAllByText(/Share of all active models/);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toHaveTextContent(
+      "Share of all active models. Daily average over the last 30 days."
+    );
+    expect(
+      section.querySelector(".p-hbar-chart")?.compareDocumentPosition(notes[0])
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   test("highlights the hovered day and dims the others", async () => {
