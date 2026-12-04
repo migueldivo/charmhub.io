@@ -28,6 +28,10 @@ const MARGIN = { top: 24, right: 8, bottom: 28, left: 44 };
 const DEFAULT_WIDTH = 640;
 const MAX_BAR_WIDTH = 32;
 const SEGMENT_GAP = 2;
+const TOTAL_FONT = 12;
+const TOTAL_FONT_SMALL = 10;
+
+type Highlight = { series?: string; bucket?: number } | null;
 
 const useElementWidth = () => {
   const ref = useRef<HTMLDivElement>(null);
@@ -60,6 +64,8 @@ export const StackedBarChart = ({
 }: Props) => {
   const [ref, width] = useElementWidth();
   const id = useId();
+  // The segment or series under the pointer. Everything else is dimmed.
+  const [highlight, setHighlight] = useState<Highlight>(null);
 
   const totals = buckets.map((_, index) =>
     series.reduce((sum, item) => sum + (item.values[index] ?? 0), 0)
@@ -74,7 +80,22 @@ export const StackedBarChart = ({
     MARGIN.top + innerHeight - (value / max) * innerHeight;
   // Skip labels when bars are too narrow for them, so they don't overlap.
   const labelEvery = band > 0 ? Math.max(1, Math.ceil(48 / band)) : 1;
-  const showTotals = band >= 28;
+  // Totals above the bars, smaller when the bars are close together, and
+  // hidden when even the small size would overlap.
+  const longestTotal = Math.max(
+    ...totals.map((total) => formatCompact(total).length),
+    1
+  );
+  const fitsTotals = (fontSize: number) =>
+    longestTotal * fontSize * 0.55 + 2 <= band;
+  const showTotals = fitsTotals(TOTAL_FONT_SMALL);
+  const smallTotals = !fitsTotals(TOTAL_FONT);
+  const dimmed = (name: string | null, index: number) =>
+    highlight !== null &&
+    ((name !== null &&
+      highlight.series !== undefined &&
+      highlight.series !== name) ||
+      (highlight.bucket !== undefined && highlight.bucket !== index));
   const hasPartial = buckets.some((bucket) => bucket.partial);
   const unitFor = (value: number) =>
     value === 1 ? unit.replace(/s$/, "") : unit;
@@ -86,6 +107,8 @@ export const StackedBarChart = ({
         height={height}
         role="img"
         aria-labelledby={`${id}-title ${id}-desc`}
+        className={highlight ? "has-highlight" : undefined}
+        onMouseLeave={() => setHighlight(null)}
       >
         <title id={`${id}-title`}>{title}</title>
         <desc id={`${id}-desc`}>{description}</desc>
@@ -135,7 +158,12 @@ export const StackedBarChart = ({
                 return (
                   <rect
                     key={item.name}
-                    className="p-stacked-bar-chart__segment"
+                    className={`p-stacked-bar-chart__segment${
+                      dimmed(item.name, index) ? " is-dimmed" : ""
+                    }`}
+                    onMouseEnter={() =>
+                      setHighlight({ series: item.name, bucket: index })
+                    }
                     x={x}
                     y={top}
                     width={barWidth}
@@ -152,7 +180,9 @@ export const StackedBarChart = ({
               })}
               {showTotals && totals[index] > 0 && (
                 <text
-                  className="p-stacked-bar-chart__total"
+                  className={`p-stacked-bar-chart__total${
+                    smallTotals ? " is-small" : ""
+                  }${dimmed(null, index) ? " is-dimmed" : ""}`}
                   x={centre}
                   y={y(totals[index]) - 6}
                   textAnchor="middle"
@@ -184,9 +214,22 @@ export const StackedBarChart = ({
         />
       </svg>
       {series.length > 1 && (
-        <ul className="p-stacked-bar-chart__legend" aria-hidden="true">
+        <ul
+          className="p-stacked-bar-chart__legend"
+          aria-hidden="true"
+          onMouseLeave={() => setHighlight(null)}
+        >
           {series.map((item) => (
-            <li key={item.name} className="p-stacked-bar-chart__legend-item">
+            <li
+              key={item.name}
+              className={`p-stacked-bar-chart__legend-item${
+                highlight?.series !== undefined &&
+                highlight.series !== item.name
+                  ? " is-dimmed"
+                  : ""
+              }`}
+              onMouseEnter={() => setHighlight({ series: item.name })}
+            >
               <span
                 className="p-stacked-bar-chart__swatch"
                 style={{ backgroundColor: item.colour }}

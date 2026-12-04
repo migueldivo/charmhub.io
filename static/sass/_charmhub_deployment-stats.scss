@@ -90,6 +90,7 @@
   .p-hbar-chart {
     --hbar-label-width: 5.5rem;
     --hbar-label-gap: 0.75rem;
+    --hbar-value-width: 2rem;
 
     max-width: 28.5rem;
   }
@@ -103,7 +104,7 @@
   .p-hbar-chart__axis {
     left: calc(var(--hbar-label-width) + var(--hbar-label-gap));
     position: absolute;
-    right: 0;
+    right: calc(var(--hbar-value-width) + var(--hbar-label-gap));
   }
 
   .p-hbar-chart__grid {
@@ -130,13 +131,14 @@
     align-items: center;
     display: grid;
     gap: var(--hbar-label-gap);
-    grid-template-columns: var(--hbar-label-width) 1fr;
+    grid-template-columns: var(--hbar-label-width) 1fr var(--hbar-value-width);
     height: 1.25rem;
     margin: 0;
     padding: 0;
   }
 
   .p-hbar-chart__label,
+  .p-hbar-chart__value,
   .p-hbar-chart__tick {
     color: $color-mid-dark;
     font-size: 0.75rem;
@@ -147,6 +149,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .p-hbar-chart__value {
+    color: $color-dark;
   }
 
   .p-hbar-chart__track {
@@ -180,6 +186,34 @@
       position: absolute;
       top: 0;
     }
+  }
+
+  // Hovering a bar, segment or legend item dims everything else.
+  .p-hbar-chart__row,
+  .p-donut-chart__segment,
+  .p-donut-chart__legend-item,
+  .p-stacked-bar-chart__segment,
+  .p-stacked-bar-chart__total,
+  .p-stacked-bar-chart__legend-item {
+    transition: opacity 0.15s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .p-hbar-chart__row.is-dimmed,
+  .p-donut-chart__segment.is-dimmed,
+  .p-donut-chart__legend-item.is-dimmed,
+  .p-stacked-bar-chart .p-stacked-bar-chart__segment.is-dimmed,
+  .p-stacked-bar-chart__total.is-dimmed,
+  .p-stacked-bar-chart__legend-item.is-dimmed {
+    opacity: 0.25;
+  }
+
+  .p-stacked-bar-chart__legend-item,
+  .p-donut-chart__legend-item {
+    cursor: default;
   }
 
   .p-donut-chart__ring {
@@ -270,6 +304,10 @@
   .p-stacked-bar-chart__total {
     fill: $color-dark;
     font-size: 0.75rem;
+
+    &.is-small {
+      font-size: 0.625rem;
+    }
   }
 
   .p-stacked-bar-chart .is-partial .p-stacked-bar-chart__segment {

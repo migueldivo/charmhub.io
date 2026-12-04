@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { QueryClient, QueryClientProvider } from "react-query";
@@ -99,9 +99,41 @@ describe("DeploymentStats", () => {
       .getByRole("heading", { name: "Active models by channel" })
       .closest("section") as HTMLElement;
     expect(
-      within(section).getByText(": 48% of active models")
-    ).toBeInTheDocument();
-    expect(within(section).getAllByText("14/stable")).toHaveLength(2);
+      within(section).getByText("14/stable").closest("li")
+    ).toHaveTextContent("14/stable48%");
+  });
+
+  test("highlights the hovered day and dims the others", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await screen.findByRole("heading", { name: /Deployments per day/ });
+    const segments = document.querySelectorAll(".p-stacked-bar-chart__segment");
+    fireEvent.mouseEnter(segments[1]);
+
+    expect(segments[0]).toHaveClass("is-dimmed");
+    expect(segments[1]).not.toHaveClass("is-dimmed");
+  });
+
+  test("highlights a channel across the chart from the legend", async () => {
+    mockFetch(okStats);
+    renderWithClient(<DeploymentStats charm="postgresql" />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Active models" })
+    );
+    const legendItem = document.querySelector(
+      ".p-stacked-bar-chart__legend-item"
+    ) as HTMLElement;
+    fireEvent.mouseEnter(legendItem);
+
+    const segments = [
+      ...document.querySelectorAll(".p-stacked-bar-chart__segment"),
+    ];
+    const kept = segments.filter((s) => !s.classList.contains("is-dimmed"));
+    // 14/stable stays highlighted in each of the 3 days.
+    expect(kept).toHaveLength(3);
+    expect(kept.every((s) => s.getAttribute("fill") === "#E95420")).toBe(true);
   });
 
   test("marks incomplete periods only for deployments", async () => {
@@ -142,8 +174,8 @@ describe("DeploymentStats", () => {
     const section = screen
       .getByRole("heading", { name: "Juju versions in use" })
       .closest("section") as HTMLElement;
-    // The summary, the bar label and the donut legend.
-    expect(within(section).getAllByText("Juju 3.6")).toHaveLength(3);
+    // The summary and the donut legend.
+    expect(within(section).getAllByText("Juju 3.6")).toHaveLength(2);
     expect(within(section).getByText("69%")).toBeInTheDocument();
     expect(screen.queryByText(/supported/i)).not.toBeInTheDocument();
   });
