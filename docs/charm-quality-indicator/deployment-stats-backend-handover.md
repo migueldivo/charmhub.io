@@ -52,6 +52,8 @@ This handover covers:
 
 The shared prototype was published on 4 December, before the mock was changed so the channel bars and the Juju donut add up to the same total. Run the branch locally (section 4) to see the latest version.
 
+The screenshots in this doc are from the local prototype at 1440px wide, on 7 December 2026. All the numbers in them are mock data.
+
 ### What the page shows
 
 **Charm card footer:** the all-time deployment total ("↓ 231.3k"), the default channel, and a short "last updated" ("8mo ago").
@@ -68,6 +70,18 @@ The shared prototype was published on 4 December, before the mock was changed so
 - A stacked bar chart, switchable between **Deployments** and **Active models**, over **30 days** (the default, one bar per day), **12 weeks** or **12 months**. Bars are stacked by channel.
 - **Active models by channel:** each channel's share of all active models, top 5 plus "Other". A daily average over the last 30 days.
 - **Juju versions in use:** a donut showing which Juju versions users run the charm on, top 5 plus "Other". A daily average over the last 30 days.
+
+Section 3 has a screenshot of each part, next to the questions about it.
+
+### Demo states
+
+**`?deployment_stats=new`:** a charm with less than 4 weeks of history. The page says so, and shows the figures without trends or the usage chart.
+
+![The deployment stats section for a new charm: a "Not enough history yet" notification, the three figures without changes, and the channel and Juju version charts](./deployment-stats-screenshots/state-new.png)
+
+**`?deployment_stats=unavailable`:** the metrics request failed. The page says the stats are temporarily unavailable, and shows no numbers.
+
+![The deployment stats section when the data can't be loaded: "Deployment stats are temporarily unavailable. Try again later."](./deployment-stats-screenshots/state-unavailable.png)
 
 ### Two different metrics
 
@@ -124,7 +138,11 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 ### 3.1 All-time deployments
 
-**Shown on:** the Description tab headline, the sidebar summary and every charm card.
+**Shown on:** the Description tab headline, the sidebar summary and every charm card (see 3.6).
+
+![The top of the deployment stats section: "Updated daily. Data up to 26 Nov 2026", then three figures: 231.3k deployments all time, 15.4k in the last 30 days (down 1%), and 438 active models (down 11% from 30 days ago)](./deployment-stats-screenshots/headline-figures.png)
+
+![The sidebar summary: 231.3k deployments all time, 15.4k in the last 30 days (down 1%), 438 active models, most used on Juju 3.6, and a "See deployment stats" link](./deployment-stats-screenshots/sidebar-summary.png)
 
 **Prototype:** sums mock daily downloads since the charm was first published (`total_deployments` in the mock).
 
@@ -136,7 +154,11 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 ### 3.2 Deployments over time: last 30 days, 12 weeks, 12 months
 
-**Shown on:** the "Last 30 days" headline figure, and the Deployments view of the bar chart.
+**Shown on:** the "Last 30 days" headline figure (see 3.1), and the Deployments view of the bar chart.
+
+![Deployments per day over 30 days: one bar per day, with a total above each bar and spikes of about 1.2k every Tuesday](./deployment-stats-screenshots/usage-chart-deployments-30-days.png)
+
+![Deployments per month over 12 months: one bar per month, with the current, incomplete month drawn lighter](./deployment-stats-screenshots/usage-chart-deployments-12-months.png)
 
 **Prototype:**
 
@@ -153,7 +175,9 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 ### 3.3 Active models over time: last 30 days, 12 weeks, 12 months
 
-**Shown on:** the "Active models" headline figure, and the Active models view of the bar chart.
+**Shown on:** the "Active models" headline figure (see 3.1), and the Active models view of the bar chart.
+
+![Active models per week over 12 weeks, stacked by channel: 12.4/stable, 2/stable, 1/stable and other channels, about 450 models a week](./deployment-stats-screenshots/usage-chart-active-models-12-weeks.png)
 
 **Prototype:**
 
@@ -173,6 +197,8 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 **Shown on:** the "Active models by channel" bars.
 
+![Active models by channel: horizontal bars for 12.4/stable (46%), 2/stable (25%), 1/stable (20%), 12.4/candidate (2%), 12.4/edge (1%) and other channels (6%)](./deployment-stats-screenshots/active-models-by-channel.png)
+
 **Prototype:** each channel's average daily active models over the last 30 days, as a share of the total. Top 5 channels plus "Other".
 
 **Questions:**
@@ -183,7 +209,9 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 ### 3.5 Juju versions in use
 
-**Shown on:** the "Juju versions in use" donut, and "Most used on Juju 3.6" in the sidebar.
+**Shown on:** the "Juju versions in use" donut, and "Most used on Juju 3.6" in the sidebar (see 3.1).
+
+![Juju versions in use: a donut with 451 active models in the centre, and a legend: Juju 3.6 63%, 4.0 10%, 3.5 8%, 3.4 7%, 3.1 5%, other versions 7%](./deployment-stats-screenshots/juju-versions.png)
 
 **Prototype:** average daily active models per Juju version (major.minor, such as 3.6) over the last 30 days. Top 5 plus "Other". The point of this chart is to show **where users of the charm run it**, not whether a version is supported.
 
@@ -195,6 +223,8 @@ For each item: what the page shows, how the prototype works it out, and what we 
 ### 3.6 Charm cards: all-time deployments and "last updated"
 
 **Shown on:** every charm card on the store, search and other listing pages.
+
+![Three charm cards. Each footer shows the all-time deployments, the default channel and when it was last updated, for example "239.2k", "4/stable" and "8mo ago"](./deployment-stats-screenshots/cards.png)
 
 **Prototype:**
 
