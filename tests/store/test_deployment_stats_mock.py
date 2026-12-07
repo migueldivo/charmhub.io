@@ -166,7 +166,7 @@ class TestBuildResponse(TestCase):
             round(sum(stable["values"]) / mock.SHARE_DAYS),
         )
 
-    def test_active_models_are_a_30_day_average(self):
+    def test_headline_active_models_are_a_7_day_average(self):
         channels = mock.fetch_metrics(
             "postgresql",
             POSTGRESQL_CHANNELS,
@@ -180,27 +180,23 @@ class TestBuildResponse(TestCase):
         )["metrics"][0]["series"]
         totals = [sum(day) for day in zip(*(s["values"] for s in channels))]
         summary = self.response["summary"]
-        last_30 = round(sum(totals[-30:]) / 30)
-        previous_30 = round(sum(totals[:30]) / 30)
-        self.assertEqual(summary["active_models"], last_30)
+        last_7 = round(sum(totals[-7:]) / 7)
+        month_before = round(sum(totals[-37:-30]) / 7)
+        self.assertEqual(mock.HEADLINE_DAYS, 7)
+        self.assertEqual(summary["active_models"], last_7)
         self.assertEqual(
             summary["active_models_change"],
-            round((last_30 - previous_30) / previous_30, 4),
+            round((last_7 - month_before) / month_before, 4),
         )
 
-    def test_active_models_totals_match(self):
-        """The headline, channel bars and Juju donut show the same total."""
-        active_models = self.response["summary"]["active_models"]
+    def test_channel_and_juju_totals_match(self):
+        """The channel bars and the Juju donut show the same total."""
         self.assertEqual(
             sum(c["active_models"] for c in self.response["breakdown"]),
-            active_models,
-        )
-        self.assertEqual(
             sum(
                 v["active_models"]
                 for v in self.response["juju_versions"]["versions"]
             ),
-            active_models,
         )
 
     def test_breakdown_is_by_channel(self):

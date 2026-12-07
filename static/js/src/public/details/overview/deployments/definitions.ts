@@ -7,7 +7,12 @@ export const DEFINITIONS = {
   activeModels:
     "How many Juju models are running this charm. Juju checks Charmhub for " +
     "updates to deployed charms every day, so each model is counted once a " +
-    "day. Shown as a daily average over the last 30 days.",
+    "day. Shown as a daily average.",
+  activeModelsHeadline:
+    "How many Juju models are running this charm. Juju checks Charmhub for " +
+    "updates to deployed charms every day, so each model is counted once a " +
+    "day. Shown as a daily average over the last 7 days, so it reflects " +
+    "current use.",
   jujuVersions:
     "The Juju versions that the active models running this charm use, " +
     "averaged over the last 30 days.",

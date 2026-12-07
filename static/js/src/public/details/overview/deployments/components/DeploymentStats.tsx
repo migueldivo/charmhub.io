@@ -162,12 +162,12 @@ export const DeploymentStats = ({ charm }: Props) => {
           change={activeModelsChange}
           detail={
             activeModelsChange
-              ? "from the previous 30 days"
-              : "Daily average, last 30 days"
+              ? "from 30 days ago"
+              : "Daily average, last 7 days"
           }
           info={{
             label: "About active models",
-            message: DEFINITIONS.activeModels,
+            message: DEFINITIONS.activeModelsHeadline,
           }}
         />
       </div>

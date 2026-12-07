@@ -39,8 +39,10 @@ RISKS = ["stable", "candidate", "beta", "edge"]
 RISK_WEIGHTS = {"stable": 1.0, "candidate": 0.04, "beta": 0.025, "edge": 0.03}
 BRANCH_WEIGHT = 0.005
 
-# Active models (the headline figure, and the channel and Juju version
-# shares) are daily averages over this many days.
+# The headline active models figure is a daily average over this many
+# days, so it reflects current use.
+HEADLINE_DAYS = 7
+# The channel and Juju version shares are daily averages over this many days.
 SHARE_DAYS = 30
 
 # Channels below this share of active models are grouped as "Other channels"
@@ -488,8 +490,8 @@ def _timeline(days, downloads, channel_series, buckets):
 def _recent_averages(series):
     """
     Each series' daily average over the last SHARE_DAYS days, rounded so
-    they add up to the rounded average of the daily totals: the headline
-    active models figure.
+    they add up to the rounded average of the daily totals. The channel bars
+    and the Juju version donut then show the same total.
     """
     averages = {
         name: _mean(values[-SHARE_DAYS:]) for name, values in series.items()
@@ -609,10 +611,11 @@ def build_response(name, channels, state=None):
 
     deployments_30d = sum(downloads[-30:])
     previous_30d = sum(downloads[-60:-30]) if len(days) >= 60 else None
-    active_models = round(_mean(totals[-SHARE_DAYS:]))
+    # Compared with the same number of days, 30 days earlier.
+    active_models = round(_mean(totals[-HEADLINE_DAYS:]))
     active_models_before = (
-        round(_mean(totals[-2 * SHARE_DAYS : -SHARE_DAYS]))
-        if len(totals) >= 2 * SHARE_DAYS
+        round(_mean(totals[-HEADLINE_DAYS - 30 : -30]))
+        if len(totals) >= HEADLINE_DAYS + 30
         else None
     )
 

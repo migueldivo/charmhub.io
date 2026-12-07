@@ -62,7 +62,7 @@ This handover covers:
 - Three headline figures:
   - **Deployments, all time.**
   - **Deployments in the last 30 days**, with the change from the previous 30 days ("Down 1%").
-  - **Active models**, a daily average over the last 30 days, with the change from the previous 30 days.
+  - **Active models**, a daily average over the last 7 days (so it reflects current use), with the change from the same 7 days 30 days earlier.
 - A stacked bar chart, switchable between **Deployments** and **Active models**, over **30 days** (the default, one bar per day), **12 weeks** or **12 months**. Bars are stacked by channel.
 - **Active models by channel:** each channel's share of all active models, top 5 plus "Other". A daily average over the last 30 days.
 - **Juju versions in use:** a donut showing which Juju versions users run the charm on, top 5 plus "Other". A daily average over the last 30 days.
@@ -155,7 +155,7 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 **Prototype:**
 
-- Headline: the average of the last **30** days' daily totals, compared with the 30 days before. The channel bars and the Juju version donut use the same 30 days, so all three show the same total.
+- Headline: the average of the last **7** days' daily totals, so it reflects current use, compared with the same average 30 days earlier. The channel bars and the Juju version donut use 30 days instead, so their total (451 for Grafana) can differ from the headline (438).
 - Chart: 30 daily bars; weekly and monthly bars are the **average** of each period's daily totals, stacked by channel.
 
 **Questions:**
@@ -163,7 +163,7 @@ For each item: what the page shows, how the prototype works it out, and what we 
 - Is the "installed base by channel" Bowen mentions the same as "models refreshing per channel" in the sample? What counts as an active model, and how is a model counted if it runs the charm in more than one application?
 - Is it available **daily** for a year, or only weekly for older data?
 - Are weekly figures an average of the days, a snapshot on one day, or unique models over the week? This changes how we label the chart.
-- Do the per-channel and per-Juju-version figures add up to the same total for a day, with each model counted once? The page relies on this: the headline, the channel bars and the donut all show one number. If a model can be counted under more than one channel or version, we need to know.
+- Do the per-channel and per-Juju-version figures add up to the same total for a day, with each model counted once? The channel bars and the donut cover the same 30 days, so they should show the same total. If a model can be counted under more than one channel or version, we need to know.
 
 ### 3.4 Active models by channel
 
@@ -246,8 +246,8 @@ The shape the frontend uses, defined in `static/js/src/public/details/overview/d
     "total_deployments": 533757,      // all time
     "deployments_30d": 14004,
     "deployments_30d_change": -0.0098, // vs previous 30 days; null if unknown
-    "active_models": 413,             // daily average, last 30 days
-    "active_models_change": -0.0143   // vs previous 30 days; null if unknown
+    "active_models": 427,             // daily average, last 7 days
+    "active_models_change": -0.0093   // vs the same 7 days, 30 days earlier; null if unknown
   },
   "timeline": {                       // null when status is "new"
     "daily":   { "buckets": [...], "deployments": [...], "active_models": [...] },
@@ -257,11 +257,10 @@ The shape the frontend uses, defined in `static/js/src/public/details/overview/d
     // deployments: one number per bucket
     // active_models: one series per channel ({ name, values }), smallest grouped as "Other channels"
   },
-  "breakdown": [                      // active models by channel, last 30 days;
-                                      // adds up to summary.active_models
+  "breakdown": [                      // active models by channel, last 30 days
     { "name": "14/stable", "active_models": 190, "share": 0.46 }
   ],
-  "juju_versions": {                  // last 30 days; adds up to summary.active_models
+  "juju_versions": {                  // last 30 days; adds up to the same total as breakdown
     "versions": [{ "version": "3.6", "active_models": 221, "share": 0.5351 }],
     "most_used": "3.6",
     "most_used_share": 0.5351
@@ -322,7 +321,7 @@ Tests: `tests/store/test_deployment_stats_mock.py` (Python), and `static/js/src/
 | D9 | Can `find` return the deployment total, or is there a batch endpoint? | Store | Cards |
 | D10 | How often is the data updated, and with what lag? | Store | "Data up to" date and caching |
 | D11 | Should Charmhub or the Store do the aggregation? | Alvaro, Store | Backend design and request cost |
-| D12 | Do per-channel and per-Juju-version active models add up to the same daily total, with each model counted once? | Store | The headline, channel bars and donut all show one total |
+| D12 | Do per-channel and per-Juju-version active models add up to the same daily total, with each model counted once? | Store | The channel bars and the donut show the same total |
 
 Bowen's "we have more data pivots" suggests there may be more than the sample shows. Please ask for the full list.
 
