@@ -50,11 +50,13 @@ This handover covers:
 | Pages | The store page `/` (cards) and Grafana's Description tab `/grafana-k8s` |
 | Demo states | `?deployment_stats=new` (too little history) and `?deployment_stats=unavailable` (request failed) on a charm page |
 
+The shared prototype was published on 4 December, before the mock was changed so the channel bars and the Juju donut add up to the same total. Run the branch locally (section 4) to see the latest version.
+
 ### What the page shows
 
 **Charm card footer:** the all-time deployment total ("↓ 231.3k"), the default channel, and a short "last updated" ("8mo ago").
 
-**Description tab, sidebar summary:** all-time deployments, deployments in the last 30 days, active models, the most used Juju version, and a link to the full stats.
+**Description tab, sidebar summary:** all-time deployments, deployments in the last 30 days, active models (the same 7-day average as the headline), the most used Juju version, and a link to the full stats.
 
 **Description tab, "Deployment stats" section:**
 
@@ -90,7 +92,7 @@ The doc shared with Bowen has 29 days of data for `postgresql` (24 August to 21 
 Things we noticed in it:
 
 - Downloads spike every Tuesday (about 1,100 against a median of about 370 a day). This looks like scheduled CI or automation, so downloads overstate real use.
-- Daily channel numbers are noisy (14/stable ranges from 109 to 319), so averages over several days read better than single days.
+- Daily channel numbers are noisy (14/stable ranges from 109 to 319), so averages over several days read better than single days. This is why the headline active models figure is a 7-day average rather than the latest day.
 - Channel names follow `track/risk[/branch]`. A bare `stable` means `latest/stable`.
 - There's no breakdown by revision or version, and no Juju version breakdown.
 
@@ -155,13 +157,15 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 **Prototype:**
 
-- Headline: the average of the last **7** days' daily totals, so it reflects current use, compared with the same average 30 days earlier. The channel bars and the Juju version donut use 30 days instead, so their total (451 for Grafana) can differ from the headline (438).
+- Headline (and sidebar): the average of the last **7** days' daily totals, so it reflects current use. The change ("Down 11% from 30 days ago") compares it with the same 7-day average 30 days earlier.
+- The channel bars and the Juju version donut use the last **30** days instead, so their total (451 for Grafana) can differ from the headline (438). The two charts show the same total as each other.
 - Chart: 30 daily bars; weekly and monthly bars are the **average** of each period's daily totals, stacked by channel.
 
 **Questions:**
 
 - Is the "installed base by channel" Bowen mentions the same as "models refreshing per channel" in the sample? What counts as an active model, and how is a model counted if it runs the charm in more than one application?
 - Is it available **daily** for a year, or only weekly for older data?
+- Is there a **7-day or weekly** active models figure we could use for the headline directly, rather than averaging the last 7 daily values ourselves?
 - Are weekly figures an average of the days, a snapshot on one day, or unique models over the week? This changes how we label the chart.
 - Do the per-channel and per-Juju-version figures add up to the same total for a day, with each model counted once? The channel bars and the donut cover the same 30 days, so they should show the same total. If a model can be counted under more than one channel or version, we need to know.
 
@@ -213,7 +217,7 @@ For each item: what the page shows, how the prototype works it out, and what we 
 
 - **How often does the Store update the metrics** (daily, at what time UTC)? Is there a lag?
 - **Should Charmhub cache it**, and for how long? For example, per charm for a few hours, or until the next daily update. Detail pages and cards could have different needs.
-- **Who does the aggregation?** Either the Store returns the figures we show (totals, 30-day sums, averages, shares), or Charmhub fetches daily series and works them out. The prototype does the second in Python (`build_response`), so the frontend only renders.
+- **Who does the aggregation?** Either the Store returns the figures we show (totals, 30-day sums, 7-day and 30-day averages, shares), or Charmhub fetches daily series and works them out. The prototype does the second in Python (`build_response`), so the frontend only renders.
 - **What's the request cost and response time** for a year of daily data across all of a charm's channels? Is that acceptable on every page load, or does it need caching or pre-computing?
 - **Rolling windows:** "last 30 days" and "12 weeks" move every day. Does the latest week or month need to be marked as partial (the prototype draws incomplete periods lighter)?
 
@@ -277,9 +281,9 @@ The contract can change if the real data needs it. Please flag what doesn't fit.
 | Part | Code | Status |
 |---|---|---|
 | The charm and its channels | `details_deployments_data` in `views.py`, using `get_package` | Real (Charmhub) |
-| Daily deployments, active models per channel, active models per Juju version | `fetch_metrics` in `deployment_stats_mock.py` | **Mocked.** Made-up numbers, from a hash of the charm name. `postgresql` is shaped like the Google Doc sample |
+| Daily deployments, active models per channel, active models per Juju version | `fetch_metrics` in `deployment_stats_mock.py` | **Mocked.** Made-up numbers, from a hash of the charm name. `postgresql` is shaped like the Google Doc sample. The Juju version numbers are split from each day's channel total, so the two add up the same; whether real data does is D12 |
 | All-time deployments (page and cards) | `total_deployments` in `deployment_stats_mock.py`, called from `build_response` and `parse_package_for_card` | **Mocked** |
-| Aggregation: sums, averages, changes, buckets, shares, "Other" grouping | `build_response` and its helpers in `deployment_stats_mock.py` | Real logic, on mock input. Could be kept if Charmhub does the aggregation (3.7) |
+| Aggregation: sums, averages (`HEADLINE_DAYS` = 7 for the headline, `SHARE_DAYS` = 30 for the channel and Juju version shares), changes, buckets, shares, "Other" grouping | `build_response` and its helpers in `deployment_stats_mock.py` | Real logic, on mock input. Could be kept if Charmhub does the aggregation (3.7) |
 | Channel name parsing | `parse_channel` in `deployment_stats_mock.py` | Real logic; move it out of the mock module |
 | Card "last updated" | `released-at` of the default channel, in `parse_package_for_card` | Real (Charmhub) |
 
