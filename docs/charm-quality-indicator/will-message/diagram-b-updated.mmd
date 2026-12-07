@@ -1,0 +1,36 @@
+flowchart TD
+    A["User views charm B on charm A's Integrations tab<br/>Charm A: revision of the selected channel<br/>Environment: Juju 3/stable, same model (default)"] --> U{"Can Charmhub get the result<br/>from Test Observer?"}
+
+    U -- No --> QA["QA status unavailable<br/>Version: charm B's current channel<br/>No popover, tooltip only"]
+    U -- Yes --> S{"Latest test execution status<br/>for this charm A revision?<br/><i>From: test execution</i>"}
+
+    S -- "No execution" --> N2["Not tested<br/>Version: latest in charm B's default channel<br/>No date, no Test Observer link"]
+    S -- "NOT_STARTED or NOT_TESTED" --> PD["Pending<br/>Version: last charm B version that passed,<br/>or the latest if none has<br/>Popover: title, description and link only"]
+    S -- "IN_PROGRESS" --> IP["In progress<br/>Version: same as Pending<br/>Popover: title, description and link only"]
+    S -- "PASSED or FAILED" --> TC{"test_deploy result?<br/><i>From: test case</i>"}
+    S -- "ENDED_PREMATURELY" --> F
+
+    TC -- "PASSED" --> P["Passed<br/>Version: charm B version that passed<br/>Date: Tested (job_end)"]
+    TC -- "SKIPPED or no result" --> N1["Not tested<br/>Version: charm B version from that run<br/>Date: Last run (job_end)<br/>Not decided: if an earlier run passed"]
+    TC -- "FAILED" --> F{"Did test_deploy pass in an earlier<br/>execution with this charm A revision?<br/><i>From: earlier executions and test cases</i>"}
+
+    F -- Yes --> L["Passed, with a note<br/>Version: last charm B version that passed<br/>Date: Tested (job_end)<br/>Note: newer version's result and date"]
+    F -- No --> E{"Did the run end prematurely?<br/><i>From: test execution</i>"}
+
+    E -- Yes --> TI["Test interrupted<br/>Version: charm B version from that run<br/>Date: Run ended (job_end)"]
+    E -- No --> T{"Triage result?<br/><i>From: Solutions QA triage</i>"}
+
+    T -- "Not triaged yet" --> AR["Failed. Awaiting QA review<br/>Version: charm B version from that run<br/>Date: Last run (job_end)"]
+    T -- "Issue in a charm" --> KI["Failed. Known issue<br/>Version: charm B version from that run<br/>Date: Last run (job_end)<br/>Linked issue"]
+    T -- "Infrastructure issue" --> TI
+
+    classDef charmhub fill:#ede9fe,stroke:#6d28d9,color:#000
+    classDef execution fill:#dbeafe,stroke:#1d4ed8,color:#000
+    classDef testcase fill:#dcfce7,stroke:#15803d,color:#000
+    classDef triage fill:#ffedd5,stroke:#c2410c,color:#000
+    classDef outcome fill:#f3f4f6,stroke:#6b7280,color:#000
+    class U charmhub
+    class S,E execution
+    class TC,F testcase
+    class T triage
+    class QA,N2,PD,IP,P,N1,L,TI,AR,KI outcome

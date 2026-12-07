@@ -1,0 +1,28 @@
+flowchart TD
+    A["User selects charm A channel<br/>and views integration with charm B<br/>in selected environment"] --> S{"Test execution status<br/>for this charm A revision?<br/><i>From: test execution</i>"}
+
+    S -- "No execution" --> N2["Not tested yet<br/>Show latest charm B version<br/>No test date"]
+    S -- "NOT_STARTED or NOT_TESTED" --> PD["Pending<br/>Show charm B version to be tested<br/>Date: when scheduled, if recorded"]
+    S -- "IN_PROGRESS" --> IP["In progress<br/>Show charm B version being tested<br/>Date: when the run started"]
+    S -- "PASSED or FAILED" --> TC{"Integration test case results?<br/><i>From: test cases</i>"}
+    S -- "ENDED_PREMATURELY" --> F
+
+    TC -- "All PASSED" --> P["Integration tested<br/>Show tested charm B version<br/>Date: when the run finished"]
+    TC -- "Any FAILED" --> F{"Earlier run with this charm A revision<br/>where integration test cases passed?<br/><i>From: earlier test executions<br/>and their test cases</i>"}
+    TC -- "SKIPPED or no result<br/>(never reached)" --> N1["Not tested yet<br/>Show charm B version from that run<br/>Date: when that run finished"]
+
+    F -- Yes --> L["Integration tested<br/>Show last passing charm B version<br/>Date: when that run finished<br/>Note: newer charm B version's status and date"]
+    F -- No --> E{"Did the run end prematurely?<br/><i>From: test execution</i>"}
+    E -- Yes --> IF["Infrastructure failure<br/>Show charm B version from that run<br/>Date: when the run ended"]
+    E -- No --> R["Review status: Awaiting QA review,<br/>Infrastructure failure or Known charm issue<br/>Show charm B version from that run<br/>Date: when the run finished"]
+
+    FS["Future state: link from each result<br/>to full results in Test Observer"]
+
+    classDef execution fill:#dbeafe,stroke:#1d4ed8,color:#000
+    classDef testcase fill:#dcfce7,stroke:#15803d,color:#000
+    classDef outcome fill:#f3f4f6,stroke:#6b7280,color:#000
+    classDef future fill:#fff,stroke:#6b7280,stroke-dasharray: 5 5,color:#000
+    class S,E execution
+    class TC,F testcase
+    class N2,PD,IP,P,N1,L,IF,R outcome
+    class FS future
