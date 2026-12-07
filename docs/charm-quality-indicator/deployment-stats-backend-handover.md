@@ -50,9 +50,7 @@ This handover covers:
 | Pages | The store page `/` (cards) and Grafana's Description tab `/grafana-k8s` |
 | Demo states | `?deployment_stats=new` (too little history) and `?deployment_stats=unavailable` (request failed) on a charm page |
 
-The shared prototype was published on 4 December, before the mock was changed so the channel bars and the Juju donut add up to the same total. Run the branch locally (section 4) to see the latest version.
-
-The screenshots in this doc are from the local prototype at 1440px wide, on 7 December 2026. All the numbers in them are mock data.
+The shared prototype matches the branch as of 7 December 2026. The screenshots in this doc are from the same version, at 1440px wide. All the numbers in them are mock data.
 
 ### What the page shows
 
