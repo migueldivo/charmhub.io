@@ -166,6 +166,43 @@ class TestBuildResponse(TestCase):
             round(sum(stable["values"]) / mock.SHARE_DAYS),
         )
 
+    def test_active_models_are_a_30_day_average(self):
+        channels = mock.fetch_metrics(
+            "postgresql",
+            POSTGRESQL_CHANNELS,
+            [
+                {
+                    "metric_name": "installed_base_by_channel",
+                    "start": (mock.AS_OF - timedelta(days=59)).isoformat(),
+                    "end": mock.AS_OF.isoformat(),
+                }
+            ],
+        )["metrics"][0]["series"]
+        totals = [sum(day) for day in zip(*(s["values"] for s in channels))]
+        summary = self.response["summary"]
+        last_30 = round(sum(totals[-30:]) / 30)
+        previous_30 = round(sum(totals[:30]) / 30)
+        self.assertEqual(summary["active_models"], last_30)
+        self.assertEqual(
+            summary["active_models_change"],
+            round((last_30 - previous_30) / previous_30, 4),
+        )
+
+    def test_active_models_totals_match(self):
+        """The headline, channel bars and Juju donut show the same total."""
+        active_models = self.response["summary"]["active_models"]
+        self.assertEqual(
+            sum(c["active_models"] for c in self.response["breakdown"]),
+            active_models,
+        )
+        self.assertEqual(
+            sum(
+                v["active_models"]
+                for v in self.response["juju_versions"]["versions"]
+            ),
+            active_models,
+        )
+
     def test_breakdown_is_by_channel(self):
         breakdown = self.response["breakdown"]
         self.assertEqual(set(breakdown[0]), {"name", "active_models", "share"})

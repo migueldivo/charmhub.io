@@ -39,7 +39,8 @@ RISKS = ["stable", "candidate", "beta", "edge"]
 RISK_WEIGHTS = {"stable": 1.0, "candidate": 0.04, "beta": 0.025, "edge": 0.03}
 BRANCH_WEIGHT = 0.005
 
-# The channel and Juju version shares are daily averages over this many days.
+# Active models (the headline figure, and the channel and Juju version
+# shares) are daily averages over this many days.
 SHARE_DAYS = 30
 
 # Channels below this share of active models are grouped as "Other channels"
@@ -256,19 +257,46 @@ def _juju_shares(name):
     return {version: weight / total for version, weight in weights.items()}
 
 
-def _juju_series(name, first, days):
+def _round_to_total(values, total):
+    """
+    Round each value so that they add up to total, giving the leftover units
+    to the largest remainders.
+    """
+    rounded = {key: int(value) for key, value in values.items()}
+    leftover = total - sum(rounded.values())
+    by_remainder = sorted(
+        values, key=lambda key: values[key] - rounded[key], reverse=True
+    )
+    for key in by_remainder[:leftover]:
+        rounded[key] += 1
+    return rounded
+
+
+def _juju_series(name, channels, first, days):
+    """
+    Each day's active models split by Juju version. They add up to the same
+    daily totals as the channel series, as each model is counted once.
+    """
     shares = _juju_shares(name)
-    return {
-        version: [
-            round(
-                _total_models(name, day, first)
-                * share
-                * _jitter(0.85, 1.15, name, version, day)
-            )
-            for day in days
-        ]
-        for version, share in shares.items()
-    }
+    channel_series = _channel_series(name, channels, first, days)
+    daily_totals = [sum(day) for day in zip(*channel_series.values())]
+    series = {version: [] for version in shares}
+    for day, total in zip(days, daily_totals):
+        weights = {
+            version: share * _jitter(0.85, 1.15, name, version, day)
+            for version, share in shares.items()
+        }
+        weight_total = sum(weights.values())
+        values = _round_to_total(
+            {
+                version: total * weight / weight_total
+                for version, weight in weights.items()
+            },
+            total,
+        )
+        for version, value in values.items():
+            series[version].append(value)
+    return series
 
 
 def fetch_metrics(name, channels, filters, first=None):
@@ -308,7 +336,9 @@ def fetch_metrics(name, channels, filters, first=None):
         elif days and metric_name == "installed_base_by_juju_version":
             entry["series"] = [
                 {"name": version, "values": values}
-                for version, values in _juju_series(name, first, days).items()
+                for version, values in _juju_series(
+                    name, channels, first, days
+                ).items()
             ]
         metrics.append(entry)
     return {"metrics": metrics}
@@ -455,15 +485,24 @@ def _timeline(days, downloads, channel_series, buckets):
     }
 
 
+def _recent_averages(series):
+    """
+    Each series' daily average over the last SHARE_DAYS days, rounded so
+    they add up to the rounded average of the daily totals: the headline
+    active models figure.
+    """
+    averages = {
+        name: _mean(values[-SHARE_DAYS:]) for name, values in series.items()
+    }
+    return _round_to_total(averages, round(sum(averages.values())))
+
+
 def _breakdown(channel_series):
     """
     Every channel with active models, as a daily average over the last
     SHARE_DAYS days, from most to fewest.
     """
-    recent = {
-        channel: round(_mean(values[-SHARE_DAYS:]))
-        for channel, values in channel_series.items()
-    }
+    recent = _recent_averages(channel_series)
     total = sum(recent.values()) or 1
     channels = [
         {
@@ -480,9 +519,7 @@ def _breakdown(channel_series):
 
 def _juju_versions(juju_metric):
     series = juju_metric["series"] if juju_metric["status"] == "OK" else []
-    recent = {
-        s["name"]: round(_mean(s["values"][-SHARE_DAYS:])) for s in series
-    }
+    recent = _recent_averages({s["name"]: s["values"] for s in series})
     total = sum(recent.values())
     if not total:
         return None
@@ -572,9 +609,11 @@ def build_response(name, channels, state=None):
 
     deployments_30d = sum(downloads[-30:])
     previous_30d = sum(downloads[-60:-30]) if len(days) >= 60 else None
-    active_models = round(_mean(totals[-7:]))
+    active_models = round(_mean(totals[-SHARE_DAYS:]))
     active_models_before = (
-        round(_mean(totals[-37:-30])) if len(totals) >= 37 else None
+        round(_mean(totals[-2 * SHARE_DAYS : -SHARE_DAYS]))
+        if len(totals) >= 2 * SHARE_DAYS
+        else None
     )
 
     summary = {
